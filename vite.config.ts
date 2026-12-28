@@ -1,11 +1,12 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { pwaPrecache } from './pwa/precache';
 
 // BASE_PATH is set by the GitHub Pages workflow (e.g. "/go-typing-trainer/").
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
-  plugins: [react()],
+  plugins: [react(), pwaPrecache()],
   test: {
     globals: true,
     environment: 'jsdom',

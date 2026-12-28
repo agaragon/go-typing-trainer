@@ -15,6 +15,7 @@ import { parseSyncInput } from '../sync/syncKey';
 import type { CodeEvaluator, Evaluation } from '../evaluation/types';
 import { toStored } from '../evaluation/verdict';
 import type { EvaluationState } from './components/EvaluationPanel';
+import { browserInstallEnvironment, useInstallPrompt, type InstallEnvironment } from './hooks/useInstallPrompt';
 import { newId } from './format';
 import { ChallengeList } from './screens/ChallengeList';
 import { History } from './screens/History';
@@ -45,6 +46,8 @@ export interface AppProps {
   sync?: SyncService | null;
   /** Code evaluators by language id. A language without one is typing practice only. */
   evaluators?: Partial<Record<string, CodeEvaluator | null>>;
+  /** For tests; defaults to the real browser. */
+  installEnvironment?: InstallEnvironment;
 }
 
 const LOAD_MESSAGES: Partial<Record<LoadResult['status'], string>> = {
@@ -63,7 +66,10 @@ export function App({
   random = Math.random,
   sync = null,
   evaluators = {},
+  installEnvironment,
 }: AppProps) {
+  const [installEnv] = useState(() => installEnvironment ?? browserInstallEnvironment());
+  const installOption = useInstallPrompt(installEnv);
   const store = useMemo(() => storeProp ?? new HistoryStore(), [storeProp]);
   const prefsStore = useMemo(() => prefsProp ?? new PreferencesStore(), [prefsProp]);
   const [initial] = useState(() => store.load());
@@ -136,6 +142,16 @@ export function App({
     },
     [challenges, random, start],
   );
+
+  // App shortcuts from the manifest (long-press on the installed icon).
+  useEffect(() => {
+    const target = window.location.hash;
+    if (target !== '#random' && target !== '#history') return;
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (target === '#random') startRandom('all');
+    else setScreen({ name: 'history' });
+    // Runs once, on launch.
+  }, []);
 
   /** Persists and adopts the stored list; on failure keeps the change in memory only. */
   const persist = (save: () => SessionRecord[], inMemory: (prev: SessionRecord[]) => SessionRecord[]) => {
@@ -310,6 +326,22 @@ export function App({
               <span aria-hidden="true">{syncStatus.state === 'error' ? '⚠' : syncStatus.state === 'syncing' ? '⟳' : '☁'}</span>
               <span className="sr-only">{syncStatusText(syncStatus)}</span>
             </span>
+          )}
+          {installOption.kind !== 'none' && (
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() =>
+                installOption.kind === 'prompt'
+                  ? void installOption.install()
+                  : setNotice({
+                      kind: 'info',
+                      text: 'Para instalar no iPhone ou iPad: no Safari, toque em Compartilhar (□↑) e depois em "Adicionar à Tela de Início".',
+                    })
+              }
+            >
+              <span aria-hidden="true">⤓</span> Instalar
+            </button>
           )}
           <label className="select">
             <span className="sr-only">Layout do teclado físico</span>

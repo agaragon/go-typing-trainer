@@ -65,7 +65,10 @@ Docker (opcional): `docker build -t go-typing . && docker run -p 8080:80 go-typi
    [`ci.yml`](.github/workflows/ci.yml) roda os testes, gera o build e publica no GitHub Pages.
 2. **Rede local:** com o celular na mesma rede Wi-Fi do computador, rode `npm run dev:host` e abra
    o endereço `Network:` que o Vite imprime (ex.: `http://192.168.0.10:5173`).
-3. **Depuração:** Android → `chrome://inspect` no desktop com o cabo USB; iOS → Safari ▸
+3. **Instalar como app:** no Android/Chrome, toque em **Instalar** no cabeçalho (ou menu ⋮ ▸
+   Instalar app); no iPhone/iPad, Safari ▸ Compartilhar ▸ **Adicionar à Tela de Início**. O app
+   instalado abre em tela cheia e funciona offline.
+4. **Depuração:** Android → `chrome://inspect` no desktop com o cabo USB; iOS → Safari ▸
    Desenvolvedor ▸ [seu iPhone].
 
 Pontos a conferir no celular: o enunciado e a área de texto continuam visíveis com o teclado
@@ -490,8 +493,20 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
   abre. A tela de prática usa a altura do **visual viewport** (variável CSS `--app-height`) e entra
   em modo compacto (cabeçalho escondido, enunciado limitado e rolável) quando a altura visível fica
   pequena. O Chrome Android recebe também `interactive-widget=resizes-content`.
-- **PWA:** manifesto + service worker mínimo (network-first para páginas, cache-first para
-  assets) para funcionar offline.
+- **PWA (instalável e offline):**
+  - Manifesto com ícones PNG 192/512, ícone *maskable* para Android e atalhos ("Desafio aleatório",
+    "Histórico") no ícone instalado. Para iOS, `apple-touch-icon` e as metatags `apple-mobile-web-app-*`.
+  - Botão **Instalar** no cabeçalho: no Chrome/Edge/Android abre o diálogo do navegador
+    (`beforeinstallprompt`); no iPhone/iPad, que não tem essa API, explica o caminho
+    Compartilhar ▸ Adicionar à Tela de Início. Some quando o app já está instalado.
+  - Service worker ([`public/sw.js`](public/sw.js)): na instalação, guarda o app inteiro (HTML,
+    JS/CSS, ícones), então o app abre offline já depois da primeira visita. A lista de arquivos e a
+    versão do cache são geradas no build ([`pwa/precache.ts`](pwa/precache.ts)); cada deploy cria um
+    cache novo e apaga o antigo. Páginas e o avaliador (`wasm/`, sem hash no nome) usam
+    *network-first*; o resto usa *cache-first*. O avaliador (17 MB) não entra no pré-cache: ele é
+    guardado na primeira vez que um desafio é aberto.
+  - Os ícones vêm de [`pwa/icon.svg`](pwa/icon.svg) e [`pwa/icon-maskable.svg`](pwa/icon-maskable.svg),
+    desenhados só com formas, sem depender de fontes; os PNGs foram gerados com `rsvg-convert`.
 - **Tema claro/escuro:** segue o sistema, com alternância manual (auto → escuro → claro).
 
 ## Testes e cobertura
@@ -500,7 +515,7 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
 npm run coverage
 ```
 
-119 testes em 16 arquivos (Vitest), mais os testes Go do avaliador (`npm run test:go`), cobrindo:
+126 testes em 18 arquivos (Vitest), mais os testes Go do avaliador (`npm run test:go`), cobrindo:
 
 | Área | Arquivo | Destaques |
 | --- | --- | --- |
@@ -513,6 +528,7 @@ npm run coverage
 | Catálogo | `data/catalog.test.ts` | ≥ 10 desafios, símbolos de Go, validação, segunda linguagem só com dados |
 | Avaliação | `evaluation/*.test.ts`, `ui/AppEvaluation.test.tsx` | todos os vereditos, tempo limite e recriação do worker, deadlock, avaliador indisponível e nova tentativa, linha com erro destacada, veredito salvo |
 | Desafios (Go) | `go-eval/challenges`, `check`, `run` | cada desafio contra 36 soluções de referência (corretas de formas diferentes, erradas, laço infinito, panic), diagnósticos, imports, requisitos |
+| PWA | `ui/hooks/useInstallPrompt.test.tsx`, `pwa/precache.test.ts` | diálogo de instalação aceito e recusado, instruções no iOS e iPadOS, já instalado, atalhos do manifesto, lista de pré-cache e versão que muda com o conteúdo |
 | Interface | `ui/App.test.tsx`, `ErrorBoundary.test.tsx` | fluxo completo prática → resumo → histórico, atalhos, reinício, aleatório, correção da origem, estados vazio e de erro, preferências, mapa de calor acessível |
 
 Cobertura atual: ~95% das linhas no total, ~99% em `domain`, 100% das linhas em `capture` e `sync`. O

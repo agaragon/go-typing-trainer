@@ -1,7 +1,35 @@
-// Minimal offline support: network-first for navigations and for the Go
-// evaluator (wasm/, whose file names have no content hash, so a stale copy would
-// never update), cache-first for the hashed build assets.
-const CACHE = 'go-typing-v2';
+// Offline support.
+//
+// - Install: precaches the app shell (index, hashed JS/CSS, icons, manifest), so
+//   the installed app opens offline right after the first visit. The list and
+//   the cache version are injected at build time (vite.config.ts → pwaPrecache).
+// - Navigations and wasm/ (no content hash in the file names): network first,
+//   cache as fallback. The 17 MB evaluator is not precached: it is cached the
+//   first time a challenge is opened.
+// - Everything else from this origin: cache first (hashed, immutable files).
+const PRECACHE = self.__PRECACHE__ || { version: 'dev', files: [] };
+const CACHE = `go-typing-${PRECACHE.version}`;
+// Some servers answer with `Vary: Origin`; <script crossorigin> requests carry an
+// Origin header that the precache requests did not, so a plain match would miss.
+const MATCH = { ignoreVary: true };
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(['./', ...PRECACHE.files]))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
 
 function networkFirst(req, fallback) {
   return fetch(req)
@@ -12,34 +40,30 @@ function networkFirst(req, fallback) {
       }
       return res;
     })
-    .catch(() => caches.match(req).then((r) => r || fallback()));
+    .catch(() => caches.match(req, MATCH).then((r) => r || fallback()));
 }
-
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
-  );
-});
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    event.respondWith(networkFirst(req, () => caches.match(self.registration.scope)));
+    event.respondWith(networkFirst(req, () => caches.match(self.registration.scope, MATCH)));
     return;
   }
-  if (new URL(req.url).pathname.includes('/wasm/')) {
+  if (url.pathname.includes('/wasm/')) {
     event.respondWith(networkFirst(req, () => Response.error()));
     return;
   }
   event.respondWith(
-    caches.match(req).then(
+    caches.match(req, MATCH).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
           return res;
         }),
     ),

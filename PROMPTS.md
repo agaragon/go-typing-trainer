@@ -31,3 +31,4 @@ Depois da entrega inicial, o projeto continuou com estes pedidos (em ordem):
    AST e verificar se as duas AST […] são equivalentes. […] uma alternativa seria ter uma VM criada
    por nós mesmos […]" (a análise levou à abordagem em camadas descrita no README)
 5. "Sim, faça o protótipo" e "Sim, integre no app" (avaliador Go em WebAssembly)
+6. "Você consegue tornar o app um PWA?" (instalável em Android/iOS/desktop e offline desde a primeira visita)
