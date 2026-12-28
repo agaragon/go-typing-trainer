@@ -1,0 +1,93 @@
+[
+  {
+    "id": "go-fizzbuzz",
+    "title": "FizzBuzz",
+    "difficulty": "easy",
+    "prompt": "Escreva func main() que imprime os números de 1 a 100. Para múltiplos de 3 imprima \"Fizz\", para múltiplos de 5 \"Buzz\" e para múltiplos de ambos \"FizzBuzz\". Use for i := 1; i <= 100; i++ e o operador %.",
+    "symbols": [":=", "%", "==", "{", "}", "(", ")", "\""]
+  },
+  {
+    "id": "go-sum-variadic",
+    "title": "Soma variádica",
+    "difficulty": "easy",
+    "prompt": "Implemente func Sum(nums ...int) int que devolve a soma de todos os argumentos. Em main, chame Sum(1, 2, 3) e também Sum(xs...) com um slice xs := []int{4, 5, 6}. Ignore o índice do range com _.",
+    "symbols": ["...", ":=", "[]", "{", "}", "_", "(", ")"]
+  },
+  {
+    "id": "go-reverse-string",
+    "title": "Inverter string (runas)",
+    "difficulty": "easy",
+    "prompt": "Escreva func Reverse(s string) string que inverte uma string respeitando caracteres Unicode: converta para []rune, troque os elementos com r[i], r[j] = r[j], r[i] em um laço com dois índices e devolva string(r).",
+    "symbols": ["[]", ":=", ",", "(", ")", "{", "}", "-", "+"]
+  },
+  {
+    "id": "go-word-count",
+    "title": "Contagem de palavras",
+    "difficulty": "easy",
+    "prompt": "Implemente func WordCount(s string) map[string]int usando strings.Fields. Para cada palavra incremente counts[w]++. Em main, imprima o resultado com fmt.Printf(\"%s: %d\\n\", k, v) percorrendo o mapa com range.",
+    "symbols": ["map", "[", "]", ":=", "++", "%", "\\", "\"", "{", "}"]
+  },
+  {
+    "id": "go-stack-generic",
+    "title": "Pilha genérica",
+    "difficulty": "medium",
+    "prompt": "Defina type Stack[T any] struct { items []T } com os métodos (s *Stack[T]) Push(v T) e (s *Stack[T]) Pop() (T, bool). Pop deve devolver o valor zero (var zero T) e false quando a pilha estiver vazia.",
+    "symbols": ["[", "]", "*", "(", ")", "{", "}", ":=", "-", ","]
+  },
+  {
+    "id": "go-pointers-swap",
+    "title": "Ponteiros: swap e incremento",
+    "difficulty": "easy",
+    "prompt": "Escreva func Swap(a, b *int) que troca os valores apontados com *a, *b = *b, *a, e func Inc(p *int) que faz (*p)++. Em main, declare x, y := 1, 2, chame Swap(&x, &y) e Inc(&x) e imprima os resultados.",
+    "symbols": ["*", "&", ":=", "(", ")", "++", ","]
+  },
+  {
+    "id": "go-channels-pipeline",
+    "title": "Pipeline com channels",
+    "difficulty": "medium",
+    "prompt": "Crie func gen(nums ...int) <-chan int que envia os números em um channel e o fecha, e func sq(in <-chan int) <-chan int que devolve os quadrados. Em main, consuma com for v := range sq(gen(2, 3, 4)) { fmt.Println(v) }. Use goroutines com go func() { ... }().",
+    "symbols": ["<-", "...", ":=", "{", "}", "(", ")", "*"]
+  },
+  {
+    "id": "go-worker-pool",
+    "title": "Worker pool com WaitGroup",
+    "difficulty": "hard",
+    "prompt": "Implemente um pool de 3 workers que lê jobs de jobs <-chan int e escreve resultados em results chan<- int. Use sync.WaitGroup com wg.Add(1), defer wg.Done() e uma goroutine que faz wg.Wait() seguido de close(results). Cada worker devolve job * 2.",
+    "symbols": ["<-", "chan<-", "&", "*", ":=", "{", "}", "(", ")", "_"]
+  },
+  {
+    "id": "go-error-handling",
+    "title": "Erros com wrapping",
+    "difficulty": "medium",
+    "prompt": "Declare var ErrNotFound = errors.New(\"not found\") e func Find(m map[string]int, k string) (int, error). Quando a chave não existir, devolva fmt.Errorf(\"find %q: %w\", k, ErrNotFound). Em main, teste com if _, err := Find(m, \"x\"); errors.Is(err, ErrNotFound) { ... }.",
+    "symbols": ["%", "\"", ":=", "_", ";", "(", ")", "{", "}", "[", "]", "!="]
+  },
+  {
+    "id": "go-interfaces-shapes",
+    "title": "Interfaces: formas geométricas",
+    "difficulty": "medium",
+    "prompt": "Defina type Shape interface { Area() float64; Perimeter() float64 } e implemente para Rect{W, H float64} e Circle{R float64} (use math.Pi). Percorra shapes := []Shape{Rect{3, 4}, &Circle{1}} e imprima com fmt.Printf(\"%T %.2f\\n\", s, s.Area()).",
+    "symbols": ["{", "}", "[]", "&", "*", "%", ".", ":=", "(", ")"]
+  },
+  {
+    "id": "go-binary-search",
+    "title": "Busca binária",
+    "difficulty": "medium",
+    "prompt": "Escreva func BinarySearch(xs []int, target int) int que devolve o índice de target ou -1. Use lo, hi := 0, len(xs)-1, o laço for lo <= hi e mid := lo + (hi-lo)/2. Atenção aos operadores <, >, <=, == e às atribuições lo = mid + 1 e hi = mid - 1.",
+    "symbols": [":=", "[]", "<=", "==", "-", "+", "/", "(", ")", "{", "}"]
+  },
+  {
+    "id": "go-select-timeout",
+    "title": "select com timeout e context",
+    "difficulty": "hard",
+    "prompt": "Implemente func Fetch(ctx context.Context, d time.Duration) (string, error) que inicia uma goroutine escrevendo em ch := make(chan string, 1) após time.Sleep(d). Use select { case v := <-ch: ...; case <-ctx.Done(): return \"\", ctx.Err() }. Em main, crie ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond) e defer cancel().",
+    "symbols": ["<-", ":=", "*", "{", "}", "(", ")", "\"", ",", ":"]
+  },
+  {
+    "id": "go-struct-tags-json",
+    "title": "Structs, tags e JSON",
+    "difficulty": "hard",
+    "prompt": "Defina type User struct { ID int `json:\"id\"`; Name string `json:\"name\"`; Tags []string `json:\"tags,omitempty\"` }. Faça json.Marshal de &User{ID: 1, Name: \"Ana\"} e json.Unmarshal de volta para var u User, tratando if err != nil { log.Fatal(err) }.",
+    "symbols": ["`", "\"", "&", "{", "}", "[]", ":", ":=", "!=", "_"]
+  }
+]

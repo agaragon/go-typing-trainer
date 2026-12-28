@@ -1,0 +1,233 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CATALOG, randomChallenge } from '../data/catalog';
+import { dominantSource } from '../capture/inputCapture';
+import { problemChars } from '../domain/heatmap';
+import { findLayout, VIRTUAL } from '../domain/layouts';
+import { computeCharStats, computeMetrics } from '../domain/metrics';
+import { previousComparable, suggestChallenge } from '../domain/progress';
+import type { Challenge, Difficulty, InputEvent, Language, SessionRecord } from '../domain/types';
+import type { ReactElement } from 'react';
+import { HistoryStore, PreferencesStore, type LoadResult } from '../storage/historyStore';
+import { Banner } from './components/Banner';
+import { newId } from './format';
+import { ChallengeList } from './screens/ChallengeList';
+import { History } from './screens/History';
+import { Practice } from './screens/Practice';
+import { Summary } from './screens/Summary';
+
+type Screen =
+  | { name: 'list' }
+  | { name: 'practice'; challengeId: string; attempt: number }
+  | { name: 'summary'; sessionId: string }
+  | { name: 'history' };
+
+interface Prefs {
+  physicalLayoutId: 'us-ansi' | 'abnt2';
+  theme: 'auto' | 'light' | 'dark';
+}
+
+const DEFAULT_PREFS: Prefs = { physicalLayoutId: 'us-ansi', theme: 'auto' };
+
+export interface AppProps {
+  store?: HistoryStore;
+  prefsStore?: PreferencesStore;
+  catalog?: { languages: Language[]; challenges: Challenge[] };
+  now?: () => number;
+  wallClock?: () => number;
+  random?: () => number;
+}
+
+const LOAD_MESSAGES: Partial<Record<LoadResult['status'], string>> = {
+  corrupt: 'O histórico salvo estava corrompido e não pôde ser lido. Uma cópia foi guardada e um histórico novo foi iniciado.',
+  partial: 'Algumas sessões do histórico estavam inválidas e foram descartadas.',
+  unsupported: 'O histórico foi gravado por uma versão mais nova do app; ele não será alterado. Novas sessões não serão salvas.',
+  unavailable: 'O armazenamento do navegador está indisponível; o histórico não será salvo.',
+};
+
+export function App({
+  store: storeProp,
+  prefsStore: prefsProp,
+  catalog = CATALOG,
+  now,
+  wallClock = Date.now,
+  random = Math.random,
+}: AppProps) {
+  const store = useMemo(() => storeProp ?? new HistoryStore(), [storeProp]);
+  const prefsStore = useMemo(() => prefsProp ?? new PreferencesStore(), [prefsProp]);
+  const [initial] = useState(() => store.load());
+  const [sessions, setSessions] = useState<SessionRecord[]>(initial.sessions);
+  const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(() => {
+    const text = LOAD_MESSAGES[initial.status];
+    return text ? { kind: initial.status === 'partial' ? 'info' : 'error', text } : null;
+  });
+  const [prefs, setPrefs] = useState<Prefs>(() => prefsStore.get(DEFAULT_PREFS));
+  const [screen, setScreen] = useState<Screen>({ name: 'list' });
+
+  useEffect(() => {
+    prefsStore.set(prefs);
+    if (prefs.theme === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = prefs.theme;
+  }, [prefs, prefsStore]);
+
+  // Each screen starts at the top (autoFocus may have scrolled to a button).
+  useEffect(() => {
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  }, [screen]);
+
+  const { challenges, languages } = catalog;
+  const byId = useMemo(() => new Map(challenges.map((c) => [c.id, c])), [challenges]);
+  const language = (id: string) => languages.find((l) => l.id === id) ?? languages[0]!;
+
+  const start = useCallback(
+    (challengeId: string) => setScreen((s) => ({ name: 'practice', challengeId, attempt: (s.name === 'practice' ? s.attempt : 0) + 1 })),
+    [],
+  );
+
+  const startRandom = useCallback(
+    (difficulty: Difficulty | 'all') => {
+      const pool = challenges.filter((c) => difficulty === 'all' || c.difficulty === difficulty);
+      const c = randomChallenge(pool, random);
+      if (c) start(c.id);
+    },
+    [challenges, random, start],
+  );
+
+  /** Persists and adopts the stored list; on failure keeps the change in memory only. */
+  const persist = (save: () => SessionRecord[], inMemory: (prev: SessionRecord[]) => SessionRecord[]) => {
+    try {
+      setSessions(save());
+    } catch {
+      setSessions(inMemory);
+      setNotice({ kind: 'error', text: 'Não foi possível salvar o histórico no navegador.' });
+    }
+  };
+
+  const finish = (challenge: Challenge, events: readonly InputEvent[]) => {
+    const metrics = computeMetrics(events);
+    const inputSource = dominantSource(events);
+    const endedAt = wallClock();
+    const record: SessionRecord = {
+      id: newId(),
+      languageId: challenge.languageId,
+      challengeId: challenge.id,
+      startedAt: endedAt - metrics.elapsedMs,
+      endedAt,
+      inputSource,
+      layoutId: inputSource === 'virtual' ? VIRTUAL.id : prefs.physicalLayoutId,
+      metrics,
+      charStats: computeCharStats(events),
+    };
+    persist(() => store.add(record), (prev) => [...prev, record]);
+    setScreen({ name: 'summary', sessionId: record.id });
+  };
+
+  const exportHistory = () => {
+    const blob = new Blob([store.exportJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `go-typing-history-${new Date(wallClock()).toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const clearHistory = () => {
+    if (!window.confirm('Apagar todo o histórico? Esta ação não pode ser desfeita.')) return;
+    store.clear();
+    setSessions([]);
+  };
+
+  let content: ReactElement;
+  if (screen.name === 'practice' && byId.has(screen.challengeId)) {
+    const challenge = byId.get(screen.challengeId)!;
+    content = (
+      <Practice
+        key={`${challenge.id}-${screen.attempt}`}
+        challenge={challenge}
+        language={language(challenge.languageId)}
+        onFinish={(events) => finish(challenge, events)}
+        onBack={() => setScreen({ name: 'list' })}
+        now={now}
+      />
+    );
+  } else if (screen.name === 'summary' && sessions.some((s) => s.id === screen.sessionId)) {
+    const session = sessions.find((s) => s.id === screen.sessionId)!;
+    const challenge = byId.get(session.challengeId)!;
+    const problems = problemChars(session.charStats);
+    content = (
+      <Summary
+        session={session}
+        challenge={challenge}
+        previous={previousComparable(sessions, session)}
+        layout={session.inputSource === 'virtual' ? VIRTUAL : findLayout(prefs.physicalLayoutId)}
+        problems={problems}
+        suggestion={suggestChallenge(challenges, problems, challenge.id)}
+        onRepeat={() => start(challenge.id)}
+        onList={() => setScreen({ name: 'list' })}
+        onStart={start}
+        onChangeSource={(inputSource) =>
+          persist(
+            () => store.update(session.id, { inputSource }),
+            (prev) => prev.map((s) => (s.id === session.id ? { ...s, inputSource } : s)),
+          )
+        }
+      />
+    );
+  } else if (screen.name === 'history') {
+    content = (
+      <History
+        sessions={sessions}
+        challenges={challenges}
+        defaultLayoutId={prefs.physicalLayoutId}
+        onExport={exportHistory}
+        onClear={clearHistory}
+      />
+    );
+  } else {
+    content = <ChallengeList challenges={challenges} sessions={sessions} onStart={start} onRandom={startRandom} />;
+  }
+
+  return (
+    <div className={`app app--${screen.name}`}>
+      <header className="app-header">
+        <h1>
+          <button type="button" className="brand" onClick={() => setScreen({ name: 'list' })}>
+            <span aria-hidden="true">⌨</span> Go Typing
+          </button>
+        </h1>
+        <nav aria-label="Principal">
+          <button type="button" className="btn btn--ghost" aria-current={screen.name === 'list' ? 'page' : undefined} onClick={() => setScreen({ name: 'list' })}>
+            Desafios
+          </button>
+          <button type="button" className="btn btn--ghost" aria-current={screen.name === 'history' ? 'page' : undefined} onClick={() => setScreen({ name: 'history' })}>
+            Histórico
+          </button>
+          <label className="select">
+            <span className="sr-only">Layout do teclado físico</span>
+            <select
+              value={prefs.physicalLayoutId}
+              onChange={(e) => setPrefs({ ...prefs, physicalLayoutId: e.target.value as Prefs['physicalLayoutId'] })}
+            >
+              <option value="us-ansi">US</option>
+              <option value="abnt2">ABNT2</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            aria-label={`Tema: ${prefs.theme}`}
+            onClick={() => setPrefs({ ...prefs, theme: prefs.theme === 'auto' ? 'dark' : prefs.theme === 'dark' ? 'light' : 'auto' })}
+          >
+            {prefs.theme === 'dark' ? '🌙' : prefs.theme === 'light' ? '☀️' : '🌓'}
+          </button>
+        </nav>
+      </header>
+      {notice && (
+        <Banner kind={notice.kind} onClose={() => setNotice(null)}>
+          {notice.text}
+        </Banner>
+      )}
+      {content}
+    </div>
+  );
+}
