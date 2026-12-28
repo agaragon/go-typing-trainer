@@ -1,14 +1,28 @@
-import type { Challenge, Difficulty, Language } from '../domain/types';
+import type { Challenge, Difficulty, Language, Requirements } from '../domain/types';
 import languagesJson from './languages.json';
 import goChallenges from './challenges/go.json';
 
 /**
- * Challenge catalogue. Challenges are plain JSON: one file per language.
- * To add a language, add an entry to languages.json and register its file here.
+ * Challenge catalogue. Challenges are plain data: one JSON file per language,
+ * plus one tests file per challenge (`challenges/<lang>-tests/<id>.<ext>`).
+ * To add a language, add an entry to languages.json and register its files here.
  */
-const CHALLENGE_FILES: Record<string, unknown[]> = {
-  go: goChallenges,
+export interface LanguageFiles {
+  challenges: unknown[];
+  /** Challenge id → tests source. */
+  tests: Record<string, string>;
+}
+
+/** Vite turns this into a map of path → file content at build time. */
+const goTestFiles = import.meta.glob<string>('./challenges/go-tests/*.go', { query: '?raw', import: 'default', eager: true });
+
+const CHALLENGE_FILES: Record<string, LanguageFiles> = {
+  go: { challenges: goChallenges, tests: byBasename(goTestFiles) },
 };
+
+export function byBasename(files: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(files).map(([path, src]) => [path.split('/').pop()!.replace(/\.[^.]+$/, ''), src]));
+}
 
 const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 
@@ -18,7 +32,16 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   hard: 'Difícil',
 };
 
-export function parseChallenge(raw: unknown, languageId: string): Challenge {
+function isRequirements(x: unknown): x is Requirements {
+  if (x === undefined) return true;
+  if (!x || typeof x !== 'object') return false;
+  const r = x as Requirements;
+  const funcsOk = r.funcs === undefined || (typeof r.funcs === 'object' && Object.values(r.funcs).every((v) => typeof v === 'string'));
+  const usesOk = r.uses === undefined || (Array.isArray(r.uses) && r.uses.every((u) => typeof u === 'string'));
+  return funcsOk && usesOk;
+}
+
+export function parseChallenge(raw: unknown, languageId: string, tests?: string): Challenge {
   const r = raw as Record<string, unknown>;
   const ok =
     r !== null &&
@@ -28,7 +51,8 @@ export function parseChallenge(raw: unknown, languageId: string): Challenge {
     typeof r.prompt === 'string' &&
     DIFFICULTIES.includes(r.difficulty as Difficulty) &&
     Array.isArray(r.symbols) &&
-    r.symbols.every((s) => typeof s === 'string');
+    r.symbols.every((s) => typeof s === 'string') &&
+    isRequirements(r.requirements);
   if (!ok) throw new Error(`Invalid challenge in "${languageId}": ${JSON.stringify(raw)?.slice(0, 80)}`);
   return {
     id: r.id as string,
@@ -37,14 +61,19 @@ export function parseChallenge(raw: unknown, languageId: string): Challenge {
     prompt: r.prompt as string,
     difficulty: r.difficulty as Difficulty,
     symbols: r.symbols as string[],
+    ...(tests !== undefined && { evaluation: { requirements: (r.requirements as Requirements) ?? {}, tests } }),
   };
 }
 
 export function loadCatalog(
   languages: readonly Language[],
-  files: Record<string, unknown[]>,
+  files: Record<string, LanguageFiles>,
 ): { languages: Language[]; challenges: Challenge[] } {
-  const challenges = languages.flatMap((lang) => (files[lang.id] ?? []).map((raw) => parseChallenge(raw, lang.id)));
+  const challenges = languages.flatMap((lang) => {
+    const f = files[lang.id];
+    if (!f) return [];
+    return f.challenges.map((raw) => parseChallenge(raw, lang.id, f.tests[(raw as { id?: string })?.id ?? '']));
+  });
   const ids = new Set<string>();
   for (const c of challenges) {
     if (ids.has(c.id)) throw new Error(`Duplicate challenge id "${c.id}"`);

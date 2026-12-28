@@ -4,6 +4,7 @@ import type { KeyboardLayout } from '../../domain/layouts';
 import { compare } from '../../domain/progress';
 import type { Challenge, InputSource, SessionRecord } from '../../domain/types';
 import { KeyboardHeatmap } from '../components/KeyboardHeatmap';
+import { EvaluationPanel, type EvaluationState } from '../components/EvaluationPanel';
 import { MetricsGrid } from '../components/MetricsGrid';
 import { charLabel, num, pct, signed, SOURCE_LABEL } from '../format';
 
@@ -18,9 +19,24 @@ interface Props {
   onList: () => void;
   onStart: (challengeId: string) => void;
   onChangeSource: (source: InputSource) => void;
+  evaluation?: EvaluationState;
+  onRetryEvaluation?: () => void;
 }
 
-export function Summary({ session, challenge, previous, layout, problems, suggestion, onRepeat, onList, onStart, onChangeSource }: Props) {
+export function Summary({
+  session,
+  challenge,
+  previous,
+  layout,
+  problems,
+  suggestion,
+  onRepeat,
+  onList,
+  onStart,
+  onChangeSource,
+  evaluation = { kind: 'none' },
+  onRetryEvaluation,
+}: Props) {
   const delta = previous ? compare(session, previous) : undefined;
   const other: InputSource = session.inputSource === 'physical' ? 'virtual' : 'physical';
 
@@ -37,6 +53,8 @@ export function Summary({ session, challenge, previous, layout, problems, sugges
           </button>
         </p>
       </header>
+
+      <EvaluationPanel state={evaluation} code={session.code} onRetry={onRetryEvaluation} />
 
       <MetricsGrid m={session.metrics} />
 

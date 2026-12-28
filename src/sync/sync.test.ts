@@ -51,6 +51,10 @@ describe('merge', () => {
     expect(r.updatedAt).toBe(100);
     expect(fromRemote(r)).toEqual({ ...s, updatedAt: 100 });
     expect(fromRemote({ ...r, charStats: '{bad' })).toBeNull();
+    // Optional fields are omitted, never sent as undefined.
+    expect('code' in r || 'evaluation' in r).toBe(false);
+    const evaluated = session('y', { code: 'package main', evaluation: { verdict: 'failed', messages: ['Sum() = 1'] } });
+    expect(fromRemote(toRemote(evaluated))).toEqual({ ...evaluated, updatedAt: 100 });
   });
 });
 

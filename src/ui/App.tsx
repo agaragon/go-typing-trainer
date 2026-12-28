@@ -12,6 +12,9 @@ import { Banner } from './components/Banner';
 import { SyncPanel, syncStatusText } from './components/SyncPanel';
 import type { SyncService, SyncStatus } from '../sync/syncService';
 import { parseSyncInput } from '../sync/syncKey';
+import type { CodeEvaluator, Evaluation } from '../evaluation/types';
+import { toStored } from '../evaluation/verdict';
+import type { EvaluationState } from './components/EvaluationPanel';
 import { newId } from './format';
 import { ChallengeList } from './screens/ChallengeList';
 import { History } from './screens/History';
@@ -40,6 +43,8 @@ export interface AppProps {
   random?: () => number;
   /** Optional cloud sync (enabled when VITE_CONVEX_URL is configured). */
   sync?: SyncService | null;
+  /** Code evaluators by language id. A language without one is typing practice only. */
+  evaluators?: Partial<Record<string, CodeEvaluator | null>>;
 }
 
 const LOAD_MESSAGES: Partial<Record<LoadResult['status'], string>> = {
@@ -57,6 +62,7 @@ export function App({
   wallClock = Date.now,
   random = Math.random,
   sync = null,
+  evaluators = {},
 }: AppProps) {
   const store = useMemo(() => storeProp ?? new HistoryStore(), [storeProp]);
   const prefsStore = useMemo(() => prefsProp ?? new PreferencesStore(), [prefsProp]);
@@ -70,6 +76,8 @@ export function App({
   const [screen, setScreen] = useState<Screen>({ name: 'list' });
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(() => sync?.status ?? null);
   const [syncKey, setSyncKey] = useState(() => sync?.key ?? '');
+  /** Results computed in this tab (full detail); the history keeps a compact copy. */
+  const [liveEvaluations, setLiveEvaluations] = useState<Record<string, Evaluation | 'pending'>>({});
 
   const runSync = useCallback(() => {
     if (!sync) return;
@@ -107,6 +115,12 @@ export function App({
 
   const { challenges, languages } = catalog;
   const byId = useMemo(() => new Map(challenges.map((c) => [c.id, c])), [challenges]);
+
+  // Start downloading the evaluator while the user types, not when they finish.
+  const practicing = screen.name === 'practice' ? byId.get(screen.challengeId) : undefined;
+  useEffect(() => {
+    if (practicing?.evaluation) evaluators[practicing.languageId]?.warmUp();
+  }, [practicing, evaluators]);
   const language = (id: string) => languages.find((l) => l.id === id) ?? languages[0]!;
 
   const start = useCallback(
@@ -133,7 +147,24 @@ export function App({
     }
   };
 
-  const finish = (challenge: Challenge, events: readonly InputEvent[]) => {
+  const evaluate = (session: SessionRecord, challenge: Challenge) => {
+    const evaluator = evaluators[challenge.languageId];
+    if (!evaluator || !challenge.evaluation || session.code === undefined) return;
+    setLiveEvaluations((prev) => ({ ...prev, [session.id]: 'pending' }));
+    void evaluator.evaluate(session.code, challenge.evaluation).then((result) => {
+      setLiveEvaluations((prev) => ({ ...prev, [session.id]: result }));
+      const evaluation = toStored(result);
+      if (!evaluation) return;
+      persist(
+        () => store.update(session.id, { evaluation }),
+        (prev) => prev.map((s) => (s.id === session.id ? { ...s, evaluation } : s)),
+      );
+      sync?.enqueue(session.id);
+      runSync();
+    });
+  };
+
+  const finish = (challenge: Challenge, events: readonly InputEvent[], code: string) => {
     const metrics = computeMetrics(events);
     const inputSource = dominantSource(events);
     const endedAt = wallClock();
@@ -147,10 +178,12 @@ export function App({
       layoutId: inputSource === 'virtual' ? VIRTUAL.id : prefs.physicalLayoutId,
       metrics,
       charStats: computeCharStats(events),
+      code,
     };
     persist(() => store.add(record), (prev) => [...prev, record]);
     sync?.enqueue(record.id);
     runSync();
+    evaluate(record, challenge);
     setScreen({ name: 'summary', sessionId: record.id });
   };
 
@@ -187,7 +220,7 @@ export function App({
         key={`${challenge.id}-${screen.attempt}`}
         challenge={challenge}
         language={language(challenge.languageId)}
-        onFinish={(events) => finish(challenge, events)}
+        onFinish={(events, code) => finish(challenge, events, code)}
         onBack={() => setScreen({ name: 'list' })}
         now={now}
       />
@@ -196,8 +229,19 @@ export function App({
     const session = sessions.find((s) => s.id === screen.sessionId)!;
     const challenge = byId.get(session.challengeId)!;
     const problems = problemChars(session.charStats);
+    const live = liveEvaluations[session.id];
+    const evaluationState: EvaluationState =
+      live === 'pending'
+        ? { kind: 'pending' }
+        : live
+          ? { kind: 'live', evaluation: live }
+          : session.evaluation
+            ? { kind: 'stored', evaluation: session.evaluation }
+            : { kind: 'none' };
     content = (
       <Summary
+        evaluation={evaluationState}
+        onRetryEvaluation={() => evaluate(session, challenge)}
         session={session}
         challenge={challenge}
         previous={previousComparable(sessions, session)}

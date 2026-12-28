@@ -14,3 +14,20 @@ Não houve prompts de acompanhamento. O agente planejou a arquitetura, escreveu 
 testes, verificou a interface num navegador (desktop, retrato e paisagem no celular), corrigiu os
 bugs encontrados nessa verificação (por exemplo, listeners de captura que o `StrictMode` do React
 desanexava) e criou o repositório com `gh`.
+
+## Prompts seguintes
+
+Depois da entrega inicial, o projeto continuou com estes pedidos (em ordem):
+
+1. "você consegue publicar esse projeto gratuitamente na web para que eu o acesse apropriadamente
+   de qualquer lugar?" (já estava no GitHub Pages)
+2. "Tem alguma maneira de persistirmos os resultados em algum lugar gratuitamente? por exemplo com
+   um backend simples no 'convex'?"
+3. "ignore o fato de que isso era um desafio. Eu já tenho uma conta no convex. Você pode instalar
+   localmente tudo que é necessário para o Convex e apenas pedir para mim as ações necessárias do
+   meu lado? Além disso, o teclado padrão deve ser ABNT2 e não US" (sincronização via Convex)
+4. "agora me ajude a encontrar uma forma de avaliar se o código está correto ou não. […] se
+   possível, quero que a gente faça isso sem de fato executar o código. Eu pensei em […] criar uma
+   AST e verificar se as duas AST […] são equivalentes. […] uma alternativa seria ter uma VM criada
+   por nós mesmos […]" (a análise levou à abordagem em camadas descrita no README)
+5. "Sim, faça o protótipo" e "Sim, integre no app" (avaliador Go em WebAssembly)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG, loadCatalog, parseChallenge, randomChallenge } from './catalog';
+import { byBasename, CATALOG, loadCatalog, parseChallenge, randomChallenge } from './catalog';
 
 describe('catalog', () => {
   it('ships at least 10 Go challenges', () => {
@@ -22,7 +22,8 @@ describe('catalog', () => {
     expect(() => parseChallenge({ id: 'x', title: 't', prompt: 'p', difficulty: 'extreme', symbols: [] }, 'go')).toThrow();
     const lang = { id: 'go', name: 'Go', tabSize: 4, focusSymbols: [] };
     const c = { id: 'dup', title: 't', prompt: 'p', difficulty: 'easy', symbols: [] };
-    expect(() => loadCatalog([lang], { go: [c, c] })).toThrow(/Duplicate/);
+    expect(() => loadCatalog([lang], { go: { challenges: [c, c], tests: {} } })).toThrow(/Duplicate/);
+    expect(() => parseChallenge({ ...c, requirements: { funcs: { F: 1 } } }, 'go')).toThrow();
   });
 
   it('supports adding a second language purely with data', () => {
@@ -31,13 +32,23 @@ describe('catalog', () => {
       { id: 'rust', name: 'Rust', tabSize: 4, focusSymbols: ['::'] },
     ];
     const res = loadCatalog(langs, {
-      go: [{ id: 'g', title: 'G', prompt: 'p', difficulty: 'easy', symbols: [] }],
-      rust: [{ id: 'r', title: 'R', prompt: 'p', difficulty: 'hard', symbols: ['::'] }],
+      go: { challenges: [{ id: 'g', title: 'G', prompt: 'p', difficulty: 'easy', symbols: [] }], tests: {} },
+      rust: { challenges: [{ id: 'r', title: 'R', prompt: 'p', difficulty: 'hard', symbols: ['::'] }], tests: { r: '#[test] fn t() {}' } },
     });
+    expect(res.challenges[0]?.evaluation).toBeUndefined();
+    expect(res.challenges[1]?.evaluation).toEqual({ requirements: {}, tests: '#[test] fn t() {}' });
     expect(res.challenges.map((c) => [c.id, c.languageId])).toEqual([
       ['g', 'go'],
       ['r', 'rust'],
     ]);
+  });
+
+  it('gives every Go challenge tests and requirements', () => {
+    for (const c of CATALOG.challenges) {
+      expect(c.evaluation?.tests, c.id).toContain('func checkSolution() []string');
+      expect(c.evaluation?.requirements, c.id).toBeDefined();
+    }
+    expect(byBasename({ './x/go-fizzbuzz.go': 'a' })).toEqual({ 'go-fizzbuzz': 'a' });
   });
 
   it('picks a random challenge, avoiding the excluded one', () => {

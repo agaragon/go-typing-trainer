@@ -26,7 +26,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go-eval/go.mod
+          cache-dependency-path: go-eval/go.sum
       - run: npm ci
+      # Go evaluator: build the WASM module (public/wasm/) and check that every
+      # challenge's tests accept the correct reference solutions and reject the wrong ones.
+      - run: npm run build:wasm
+      - run: npm run test:go
       - run: npm run typecheck
       - run: npm run coverage
       - uses: actions/upload-artifact@v4

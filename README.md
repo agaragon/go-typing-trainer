@@ -2,8 +2,10 @@
 
 Aplicação React + TypeScript para treinar a movimentação dos dedos, a precisão
 e a velocidade digitando código Go. O usuário escolhe um desafio, escreve a solução numa área de
-texto e, ao final, vê métricas da sessão e um **mapa de calor do teclado**. Funciona com teclado
-físico (desktop) e com teclado virtual (celular), e guarda o histórico no navegador.
+texto e, ao final, vê métricas da sessão, um **mapa de calor do teclado** e se a solução está
+**correta**: o código é verificado com o type checker oficial do Go e testado num interpretador Go,
+tudo dentro do navegador. Funciona com teclado físico (desktop) e com teclado virtual (celular), e
+guarda o histórico no navegador (com sincronização opcional entre aparelhos).
 
 **Demo:** https://agaragon.github.io/go-typing-trainer/ (publicada pelo GitHub Actions a cada push em `main`)
 
@@ -16,6 +18,7 @@ físico (desktop) e com teclado virtual (celular), e guarda o histórico no nave
 - [Como usar](#como-usar)
 - [Métricas](#métricas)
 - [Mapa de calor](#mapa-de-calor)
+- [Avaliação da solução](#avaliação-da-solução)
 - [Arquitetura](#arquitetura)
 - [Sincronização entre aparelhos (Convex)](#sincronização-entre-aparelhos-convex)
 - [Como adicionar um desafio](#como-adicionar-um-desafio)
@@ -28,11 +31,14 @@ físico (desktop) e com teclado virtual (celular), e guarda o histórico no nave
 
 ## Setup
 
-Requisitos: Node 20+ (testado com Node 22) e npm.
+Requisitos: Node 20+ (testado com Node 22), npm e Go 1.27+ (para gerar o avaliador).
 
 ```bash
 npm ci
+npm run build:wasm   # gera public/wasm/goeval.wasm (uma vez, e após mudar go-eval/)
 ```
+
+Sem o `build:wasm`, o app funciona normalmente e a avaliação aparece como "indisponível".
 
 ```bash
 npm run dev          # http://localhost:5173
@@ -45,6 +51,8 @@ npm run dev          # http://localhost:5173
 | `npm test` | testes unitários e de interface (Vitest + Testing Library) |
 | `npm run coverage` | testes + relatório de cobertura em `coverage/` (`coverage/index.html`) |
 | `npm run typecheck` | checagem de tipos |
+| `npm run build:wasm` | compila o avaliador Go para WebAssembly em `public/wasm/` |
+| `npm run test:go` | testes do avaliador e de todos os desafios contra as soluções de referência |
 | `npm run build` | build de produção em `dist/` |
 | `npm run preview` | serve o build (também na rede local) |
 | `npx convex dev` | (opcional) publica as funções em `convex/` num deployment de desenvolvimento e grava `VITE_CONVEX_URL` em `.env.local` |
@@ -120,6 +128,69 @@ partir da sequência de eventos de entrada.
   encolher as teclas abaixo de um tamanho legível; o teclado virtual cabe na largura do celular.
 - O mapa acumulado soma as estatísticas por caractere de todas as sessões filtradas.
 
+## Avaliação da solução
+
+Ao finalizar, a solução é avaliada em três camadas, **sem servidor**:
+
+| Camada | Executa o código? | O que verifica | Como |
+| --- | --- | --- | --- |
+| 1. Compila? | Não | sintaxe e tipos, com linha e coluna | `go/parser` + `go/types` (o type checker oficial) |
+| 2. Cumpre o enunciado? | Não | assinaturas exigidas (`Reverse: func(string) string`, `Stack.Pop: func() (T, bool)`) e construções exigidas (`go`, `select`, generics…) | consultas sobre a AST e os tipos |
+| 3. Está correto? | Sim, isolado | o comportamento, com casos de teste | interpretador [Yaegi](https://github.com/traefik/yaegi) |
+
+Veredito: **Aprovado**, **Não compila**, **Não atende ao enunciado**, **Reprovado nos testes**,
+**Tempo esgotado** (laço infinito), **Erro de execução** (panic, deadlock) ou **Avaliação
+indisponível** (avaliador não carregou; nada é salvo e dá para tentar de novo).
+
+**Por que não comparar com um gabarito (AST ou VM própria)?** Decidir se dois programas são
+equivalentes é indecidível no caso geral (teorema de Rice). Qualquer comparação estrutural reprova
+soluções corretas escritas de outro jeito (`strings.Builder` × troca de runas, laço × recursão).
+Testes de comportamento aceitam qualquer implementação correta. Em `go-eval/testdata/` há, para cada
+desafio, soluções corretas escritas de formas diferentes (`ok_*.go`) e soluções com erros típicos
+(`wrong_*.go`, `hang_*.go`, `panic_*.go`); `npm run test:go` garante que os testes aprovam todas
+as corretas e reprovam todas as erradas.
+
+**Como roda no navegador:**
+
+- As duas ferramentas são compiladas num único módulo WebAssembly
+  ([`go-eval/cmd/goeval`](go-eval/cmd/goeval/main.go)): ~17 MB, **~4 MB com gzip**.
+- Ele é baixado só quando um desafio é aberto, enquanto você digita, e o service worker o guarda
+  para uso offline.
+- Roda num Web Worker ([`public/wasm/eval-worker.js`](public/wasm/eval-worker.js)): a página nunca
+  trava. Se os testes passarem de 5 s, o worker é encerrado e recriado. Um deadlock aborta o runtime
+  Go do worker, que também é recriado.
+- O type checker usa os dados de tipo da biblioteca padrão gerados no build
+  (`go-eval/tools/genstdlib`), por isso os imports aceitos são os 18 pacotes que o interpretador
+  também conhece (`fmt`, `strings`, `sync`, `context`, `time`, `encoding/json`, `sort`…).
+
+A camada 1 é a autoridade sobre "compila": o Yaegi às vezes aceita código que o compilador real
+recusa (por exemplo variável não usada). Os testes só rodam se as camadas 1 e 2 passarem.
+
+**Cada desafio declara** os requisitos no JSON e os testes num arquivo Go:
+
+```go
+// src/data/challenges/go-tests/go-reverse-string.go
+package main
+
+import "fmt"
+
+func checkSolution() []string { // uma mensagem por expectativa falha
+	var f []string
+	if got := Reverse("olá"); got != "álo" {
+		f = append(f, fmt.Sprintf("Reverse(%q) = %q; esperado %q", "olá", got, "álo"))
+	}
+	return f
+}
+```
+
+Os testes são compilados junto com a solução, no mesmo pacote, e o `main` do usuário é ignorado.
+O histórico guarda o código digitado e um resumo do veredito (as cinco primeiras mensagens),
+que também é sincronizado. A lista de desafios marca os já resolvidos.
+
+**Limites:** testes incompletos podem aprovar código errado (por isso cada desafio tem soluções
+erradas de referência); goroutines contam no limite de tempo mas não no de memória; os desafios
+pedem funções com assinatura fixa, não programas que imprimem.
+
 ## Arquitetura
 
 ```
@@ -140,11 +211,24 @@ src/
 │   ├── merge.ts       # união de históricos; formato remoto
 │   ├── remote.ts      # interface RemoteHistory + implementação Convex (HTTP)
 │   └── syncService.ts # fila de envio persistente, sync serializado, status
-├── data/              # desafios e linguagens como JSON + carregador validado
+├── evaluation/        # avaliação da solução (independente de React)
+│   ├── types.ts       # contrato com o módulo WASM (CheckResult, RunResult)
+│   ├── verdict.ts     # função pura: verificação + testes → veredito
+│   └── workerEvaluator.ts # Web Worker, tempo limite, recriação após travar
+├── data/              # desafios e linguagens como dados + carregador validado
 │   ├── languages.json
-│   ├── challenges/go.json
+│   ├── challenges/go.json      # enunciado, dificuldade, requisitos
+│   ├── challenges/go-tests/    # um arquivo de testes Go por desafio
 │   └── catalog.ts
 └── ui/                # React: telas, componentes, hooks
+
+go-eval/               # avaliador em Go, compilado para WebAssembly
+├── check/             # camadas 1 e 2: go/parser + go/types, requisitos
+├── run/               # camada 3: Yaegi com uma biblioteca padrão reduzida
+├── cmd/goeval/        # ponto de entrada WASM (goCheck, goRun)
+├── challenges/        # testa cada desafio contra as soluções de referência
+├── testdata/<id>/     # soluções ok_/wrong_/hang_/panic_ por desafio
+└── tools/genstdlib/   # gera os dados de tipo da biblioteca padrão
 ```
 
 Backend opcional em [`convex/`](convex/): `schema.ts` (tabela `sessions`) e `sessions.ts`
@@ -222,7 +306,8 @@ Edite [`src/data/challenges/go.json`](src/data/challenges/go.json) e acrescente 
   "title": "Contador com Mutex",
   "difficulty": "medium",
   "prompt": "Implemente type Counter struct { mu sync.Mutex; n map[string]int } …",
-  "symbols": ["{", "}", "[", "]", "*", "&", ":="]
+  "symbols": ["{", "}", "[", "]", "*", "&", ":="],
+  "requirements": { "funcs": { "Counter.Inc": "func(string)" }, "uses": ["defer"] }
 }
 ```
 
@@ -231,6 +316,13 @@ Edite [`src/data/challenges/go.json`](src/data/challenges/go.json) e acrescente 
 - `difficulty`: `easy`, `medium` ou `hard`.
 - `symbols`: símbolos que o desafio exercita; aparecem no card e alimentam a sugestão de próximo
   desafio.
+- `requirements` (opcional): assinaturas (sem nomes de parâmetros; métodos como `Tipo.Metodo`) e
+  construções que a solução precisa ter.
+
+Para a avaliação, crie `src/data/challenges/go-tests/<id>.go` com `func checkSolution() []string`
+e, em `go-eval/testdata/<id>/`, pelo menos uma solução correta (`ok_*.go`) e uma errada
+(`wrong_*.go`). Rode `npm run test:go`: ele falha se os testes reprovarem uma solução correta ou
+aprovarem uma errada. Um desafio sem arquivo de testes fica só como treino de digitação.
 
 Nenhum código muda. O carregador ([`catalog.ts`](src/data/catalog.ts)) valida cada entrada e
 recusa ids duplicados, e um teste garante que o catálogo continua válido.
@@ -244,7 +336,10 @@ A linguagem é um conceito explícito do modelo (`Language`, `Challenge.language
    em `languages.json`.
 2. Crie `src/data/challenges/rust.json` e registre o arquivo em `CHALLENGE_FILES`
    (`catalog.ts`).
-3. Na interface, um filtro por linguagem na lista de desafios (o `ChallengeList` já recebe a
+3. Para avaliar soluções, implemente `CodeEvaluator` (`src/evaluation/types.ts`) para a linguagem e
+   registre-o em `main.tsx` (`evaluators.rust`). Sem avaliador, os desafios funcionam só como treino
+   de digitação.
+4. Na interface, um filtro por linguagem na lista de desafios (o `ChallengeList` já recebe a
    lista pronta).
 
 Nada em métricas, captura, mapa de calor, persistência ou sincronização muda: eles trabalham com caracteres e
@@ -405,7 +500,7 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
 npm run coverage
 ```
 
-105 testes em 12 arquivos, cobrindo:
+119 testes em 16 arquivos (Vitest), mais os testes Go do avaliador (`npm run test:go`), cobrindo:
 
 | Área | Arquivo | Destaques |
 | --- | --- | --- |
@@ -416,6 +511,8 @@ npm run coverage
 | Persistência | `storage/historyStore.test.ts` | ida e volta, corrompido, parcial, migração v1, versão mais nova, cota, teto |
 | Sincronização | `sync/*.test.ts`, `ui/AppSync.test.tsx` | dois aparelhos com o mesmo código, fila offline que sobrevive a recarregar, sync serializado, pareamento por link `#sync=` e por código colado, erro de rede, apagar na nuvem, chamadas ao Convex (servidor falso em memória) |
 | Catálogo | `data/catalog.test.ts` | ≥ 10 desafios, símbolos de Go, validação, segunda linguagem só com dados |
+| Avaliação | `evaluation/*.test.ts`, `ui/AppEvaluation.test.tsx` | todos os vereditos, tempo limite e recriação do worker, deadlock, avaliador indisponível e nova tentativa, linha com erro destacada, veredito salvo |
+| Desafios (Go) | `go-eval/challenges`, `check`, `run` | cada desafio contra 36 soluções de referência (corretas de formas diferentes, erradas, laço infinito, panic), diagnósticos, imports, requisitos |
 | Interface | `ui/App.test.tsx`, `ErrorBoundary.test.tsx` | fluxo completo prática → resumo → histórico, atalhos, reinício, aleatório, correção da origem, estados vazio e de erro, preferências, mapa de calor acessível |
 
 Cobertura atual: ~95% das linhas no total, ~99% em `domain`, 100% das linhas em `capture` e `sync`. O
@@ -425,7 +522,9 @@ artefato da CI.
 
 ## Limitações e próximos passos
 
-- A solução digitada não é compilada nem comparada com um gabarito (fora do escopo da v1).
+- A avaliação depende de testes escritos à mão; testes incompletos podem aprovar código errado.
+- O avaliador tem ~4 MB (gzip), baixados na primeira vez que um desafio é aberto; testado no
+  Chromium (desktop), ainda não no Safari/iOS.
 - A detecção de origem é heurística; por isso existe a correção manual no resumo.
 - Alguns teclados Android não disparam `beforeinput` ao apagar com o campo vazio; nesse caso o
   apagamento vazio não é contado.

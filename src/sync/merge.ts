@@ -33,6 +33,9 @@ export function toRemote(s: SessionRecord): RemoteSession {
     layoutId: s.layoutId,
     metrics: { ...s.metrics },
     charStats: JSON.stringify(s.charStats),
+    // Optional fields are omitted (not sent as undefined) so Convex validation passes.
+    ...(s.code !== undefined && { code: s.code }),
+    ...(s.evaluation !== undefined && { evaluation: { verdict: s.evaluation.verdict, messages: [...s.evaluation.messages] } }),
   };
 }
 

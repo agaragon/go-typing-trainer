@@ -5,6 +5,7 @@ import { findLayout, LAYOUTS } from '../../domain/layouts';
 import { summarizeBySource } from '../../domain/progress';
 import type { Challenge, InputSource, SessionRecord } from '../../domain/types';
 import { KeyboardHeatmap } from '../components/KeyboardHeatmap';
+import { VERDICT_SHORT } from '../components/EvaluationPanel';
 import { charLabel, formatDuration, num, pct, SOURCE_LABEL } from '../format';
 
 interface Props {
@@ -100,6 +101,7 @@ export function History({ sessions, challenges, defaultLayoutId, onExport, onCle
               <tr>
                 <th scope="col">Data</th>
                 <th scope="col">Desafio</th>
+                <th scope="col">Resultado</th>
                 <th scope="col">Entrada</th>
                 <th scope="col">ppm</th>
                 <th scope="col">Precisão</th>
@@ -112,6 +114,7 @@ export function History({ sessions, challenges, defaultLayoutId, onExport, onCle
                 <tr key={s.id}>
                   <td>{new Date(s.endedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
                   <td>{titles.get(s.challengeId) ?? `${s.challengeId} (removido)`}</td>
+                  <td title={s.evaluation?.messages[0]}>{s.evaluation ? VERDICT_SHORT[s.evaluation.verdict] : '—'}</td>
                   <td>{SOURCE_LABEL[s.inputSource]}</td>
                   <td>{num(s.metrics.wpm, 1)}</td>
                   <td>{pct(s.metrics.accuracy)}</td>

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { HistoryStore, isQuotaError, MAX_SESSIONS, migrate, PreferencesStore, SCHEMA_VERSION, STORAGE_KEY } from './historyStore';
 import { MemoryStorage, sessionFrom, typeScript } from '../test/factories';
+import type { SessionRecord } from '../domain/types';
 
-const session = (id: string) => sessionFrom(typeScript(['abc', '<']), { id });
+const session = (id: string, extra: Partial<SessionRecord> = {}) => sessionFrom(typeScript(['abc', '<']), { id, ...extra });
 
 describe('HistoryStore', () => {
   it('starts empty', () => {
@@ -46,6 +47,16 @@ describe('HistoryStore', () => {
     expect(res.sessions.map((s) => s.id)).toEqual(['ok']);
     // the cleaned list was written back
     expect(JSON.parse(storage.getItem(STORAGE_KEY)!).sessions).toHaveLength(1);
+  });
+
+  it('validates the optional code and evaluation fields', () => {
+    const storage = new MemoryStorage();
+    const good = session('good', { code: 'package main', evaluation: { verdict: 'passed', messages: [] } });
+    const badVerdict = { ...session('v'), evaluation: { verdict: 'unavailable', messages: [] } };
+    const badCode = { ...session('c'), code: 42 };
+    storage.setItem(STORAGE_KEY, JSON.stringify({ version: SCHEMA_VERSION, sessions: [good, badVerdict, badCode] }));
+    const res = new HistoryStore(storage).load();
+    expect(res.sessions).toEqual([good]);
   });
 
   it('migrates v1 data (no language) to the current schema', () => {

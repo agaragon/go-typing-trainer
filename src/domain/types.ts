@@ -36,6 +36,29 @@ export interface Language {
   tabSize: number;
 }
 
+/** Static requirements checked without running the code (see go-eval/check). */
+export interface Requirements {
+  /** "Reverse" → "func(string) string"; methods as "Stack.Push". Parameter names are ignored. */
+  funcs?: Record<string, string>;
+  /** Constructs that must appear: go, defer, select, chan-recv, chan-send, range, generics, closure. */
+  uses?: string[];
+}
+
+export interface EvaluationSpec {
+  requirements: Requirements;
+  /** Source of the tests, in the challenge's language. */
+  tests: string;
+}
+
+export type Verdict = 'passed' | 'failed' | 'compile-error' | 'requirements' | 'timeout' | 'crashed' | 'unavailable';
+
+/** Compact evaluation result kept in the history (and synced). */
+export interface StoredEvaluation {
+  verdict: Exclude<Verdict, 'unavailable'>;
+  /** First messages (diagnostics, unmet requirements, failed tests). */
+  messages: string[];
+}
+
 export interface Challenge {
   /** Globally unique and stable: it is the key used in the history. */
   id: string;
@@ -45,6 +68,8 @@ export interface Challenge {
   difficulty: Difficulty;
   /** Symbols the challenge is designed to exercise (informative only). */
   symbols: string[];
+  /** How a solution is judged. Absent → the challenge is typing practice only. */
+  evaluation?: EvaluationSpec;
 }
 
 /** Per-character usage. Kept by character (not by key) so it can be re-mapped to any layout. */
@@ -93,4 +118,8 @@ export interface SessionRecord {
   layoutId: string;
   metrics: SessionMetrics;
   charStats: CharStats;
+  /** The code typed in the session. */
+  code?: string;
+  /** Absent while evaluating, or when the challenge/evaluator has no evaluation. */
+  evaluation?: StoredEvaluation;
 }

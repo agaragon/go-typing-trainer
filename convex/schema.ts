@@ -35,6 +35,22 @@ export const sessionValidator = v.object({
    * arbitrary characters ("{", " ", "\n"), which are not valid Convex field names.
    */
   charStats: v.string(),
+  /** Code typed in the session. */
+  code: v.optional(v.string()),
+  /** Result of the automatic evaluation (see src/evaluation). */
+  evaluation: v.optional(
+    v.object({
+      verdict: v.union(
+        v.literal('passed'),
+        v.literal('failed'),
+        v.literal('compile-error'),
+        v.literal('requirements'),
+        v.literal('timeout'),
+        v.literal('crashed'),
+      ),
+      messages: v.array(v.string()),
+    }),
+  ),
 });
 
 export default defineSchema({

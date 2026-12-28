@@ -7,11 +7,15 @@ import { registerServiceWorker } from './sw-register';
 import { HistoryStore } from './storage/historyStore';
 import { SyncService } from './sync/syncService';
 import { convexRemote } from './sync/remote';
+import { browserEvaluator } from './evaluation/workerEvaluator';
 
 // Cloud sync is optional: without VITE_CONVEX_URL the app is fully local.
 const store = new HistoryStore();
 const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
 const sync = convexUrl ? new SyncService(store, convexRemote(convexUrl), safeStorage()) : null;
+
+// The Go evaluator runs in a Web Worker (public/wasm/), loaded on first use.
+const evaluators = { go: browserEvaluator() };
 
 function safeStorage(): Storage | null {
   try {
@@ -24,7 +28,7 @@ function safeStorage(): Storage | null {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <App store={store} sync={sync} />
+      <App store={store} sync={sync} evaluators={evaluators} />
     </ErrorBoundary>
   </StrictMode>,
 );

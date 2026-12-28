@@ -1,4 +1,4 @@
-import type { CharStats, SessionMetrics, SessionRecord } from '../domain/types';
+import type { CharStats, SessionMetrics, SessionRecord, StoredEvaluation } from '../domain/types';
 
 /**
  * Persistence of the session history in Web Storage (localStorage by default).
@@ -41,9 +41,17 @@ export function isSessionRecord(x: unknown): x is SessionRecord {
     (s.inputSource === 'physical' || s.inputSource === 'virtual') &&
     typeof s.layoutId === 'string' &&
     (s.updatedAt === undefined || typeof s.updatedAt === 'number') &&
+    (s.code === undefined || typeof s.code === 'string') &&
+    (s.evaluation === undefined || isStoredEvaluation(s.evaluation)) &&
     isMetrics(s.metrics) &&
     isCharStats(s.charStats)
   );
+}
+
+const VERDICTS = ['passed', 'failed', 'compile-error', 'requirements', 'timeout', 'crashed'];
+
+function isStoredEvaluation(e: StoredEvaluation): boolean {
+  return !!e && VERDICTS.includes(e.verdict) && Array.isArray(e.messages) && e.messages.every((m) => typeof m === 'string');
 }
 
 function isMetrics(m: SessionMetrics | undefined): boolean {
@@ -114,7 +122,7 @@ export class HistoryStore {
     return this.write(sessions);
   }
 
-  update(id: string, patch: Partial<Pick<SessionRecord, 'inputSource'>>): SessionRecord[] {
+  update(id: string, patch: Partial<Pick<SessionRecord, 'inputSource' | 'evaluation'>>): SessionRecord[] {
     const sessions = this.readable().map((s) => (s.id === id ? { ...s, ...patch, updatedAt: this.now() } : s));
     return this.write(sessions);
   }
