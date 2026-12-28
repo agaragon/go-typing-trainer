@@ -88,7 +88,7 @@ export function EvaluationPanel({ state, code, onRetry }: Props) {
           </pre>
         </details>
       )}
-      {live && <p className="muted small">Avaliado em {Math.round(live.ms)} ms, no seu navegador.</p>}
+      {live && <p className="muted small">Avaliado em {Math.round(live.ms)} ms, {live.via ?? 'no seu navegador'}.</p>}
     </section>
   );
 }

@@ -32,3 +32,5 @@ Depois da entrega inicial, o projeto continuou com estes pedidos (em ordem):
    por nós mesmos […]" (a análise levou à abordagem em camadas descrita no README)
 5. "Sim, faça o protótipo" e "Sim, integre no app" (avaliador Go em WebAssembly)
 6. "Você consegue tornar o app um PWA?" (instalável em Android/iOS/desktop e offline desde a primeira visita)
+7. "Existe alguma maneira de fazer desafios semelhantes mas em Rust?" e "Faça como você sugeriu."
+   (14 desafios em Rust, avaliados pelo Rust Playground oficial)

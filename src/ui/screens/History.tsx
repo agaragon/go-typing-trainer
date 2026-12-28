@@ -3,7 +3,7 @@ import { mergeCharStats } from '../../domain/metrics';
 import { problemChars } from '../../domain/heatmap';
 import { findLayout, LAYOUTS } from '../../domain/layouts';
 import { summarizeBySource } from '../../domain/progress';
-import type { Challenge, InputSource, SessionRecord } from '../../domain/types';
+import type { Challenge, InputSource, Language, SessionRecord } from '../../domain/types';
 import { KeyboardHeatmap } from '../components/KeyboardHeatmap';
 import { VERDICT_SHORT } from '../components/EvaluationPanel';
 import { charLabel, formatDuration, num, pct, SOURCE_LABEL } from '../format';
@@ -11,21 +11,30 @@ import { charLabel, formatDuration, num, pct, SOURCE_LABEL } from '../format';
 interface Props {
   sessions: readonly SessionRecord[];
   challenges: readonly Challenge[];
+  languages: readonly Language[];
   defaultLayoutId: string;
   onExport: () => void;
   onClear: () => void;
   syncPanel?: ReactNode;
 }
 
-export function History({ sessions, challenges, defaultLayoutId, onExport, onClear, syncPanel }: Props) {
+export function History({ sessions, challenges, languages, defaultLayoutId, onExport, onClear, syncPanel }: Props) {
   const [source, setSource] = useState<InputSource | 'all'>('all');
+  const [languageId, setLanguageId] = useState<string>('all');
   const [layoutId, setLayoutId] = useState(defaultLayoutId);
+  const ofLanguage = useMemo(
+    () => sessions.filter((s) => languageId === 'all' || s.languageId === languageId),
+    [sessions, languageId],
+  );
   const filtered = useMemo(
-    () => sessions.filter((s) => source === 'all' || s.inputSource === source),
-    [sessions, source],
+    () => ofLanguage.filter((s) => source === 'all' || s.inputSource === source),
+    [ofLanguage, source],
   );
   const stats = useMemo(() => mergeCharStats(filtered.map((s) => s.charStats)), [filtered]);
-  const summaries = summarizeBySource(sessions);
+  // Speeds of different languages are not comparable: the summary follows the language filter.
+  const summaries = summarizeBySource(ofLanguage);
+  const usedLanguages = languages.filter((l) => sessions.some((s) => s.languageId === l.id));
+  const languageName = new Map(languages.map((l) => [l.id, l.name]));
   const titles = new Map(challenges.map((c) => [c.id, c.title]));
   const problems = problemChars(stats);
 
@@ -61,6 +70,15 @@ export function History({ sessions, challenges, defaultLayoutId, onExport, onCle
       </section>
 
       <div className="toolbar">
+        {usedLanguages.length > 1 && (
+          <div className="segmented" role="group" aria-label="Filtrar por linguagem">
+            {[{ id: 'all', name: 'Todas' }, ...usedLanguages].map((l) => (
+              <button key={l.id} type="button" aria-pressed={languageId === l.id} onClick={() => setLanguageId(l.id)}>
+                {l.name}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="segmented" role="group" aria-label="Filtrar por tipo de entrada">
           {(['all', 'physical', 'virtual'] as const).map((s) => (
             <button key={s} type="button" aria-pressed={source === s} onClick={() => setSource(s)}>
@@ -113,7 +131,10 @@ export function History({ sessions, challenges, defaultLayoutId, onExport, onCle
               {[...filtered].reverse().map((s) => (
                 <tr key={s.id}>
                   <td>{new Date(s.endedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                  <td>{titles.get(s.challengeId) ?? `${s.challengeId} (removido)`}</td>
+                  <td>
+                    {titles.get(s.challengeId) ?? `${s.challengeId} (removido)`}
+                    {usedLanguages.length > 1 && <span className="muted small"> · {languageName.get(s.languageId) ?? s.languageId}</span>}
+                  </td>
                   <td title={s.evaluation?.messages[0]}>{s.evaluation ? VERDICT_SHORT[s.evaluation.verdict] : '—'}</td>
                   <td>{SOURCE_LABEL[s.inputSource]}</td>
                   <td>{num(s.metrics.wpm, 1)}</td>

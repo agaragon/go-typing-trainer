@@ -92,3 +92,44 @@ describe('code evaluation', () => {
     expect(screen.getByText('Aprovado')).toBeInTheDocument();
   });
 });
+
+describe('Rust challenges', () => {
+  it('switches the list to Rust, warns that the code leaves the device and uses the Rust evaluator', async () => {
+    const storage = new MemoryStorage();
+    const goEvaluator: CodeEvaluator = { warmUp: vi.fn(), evaluate: vi.fn() };
+    const rustEvaluator: CodeEvaluator = {
+      notice: 'Sua solução é enviada ao Rust Playground.',
+      warmUp: vi.fn(),
+      evaluate: vi.fn(async () => ({ ...base, ms: 1500, via: 'pelo Rust Playground' })),
+    };
+    let clock = 0;
+    render(
+      <App
+        store={new HistoryStore(storage, () => 1_700_000_000_000)}
+        prefsStore={new PreferencesStore(storage)}
+        now={() => (clock += 200)}
+        wallClock={() => 1_700_000_000_000}
+        random={() => 0}
+        evaluators={{ go: goEvaluator, rust: rustEvaluator }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /Pilha genérica/ })).toBeInTheDocument(); // Go list
+    fireEvent.click(screen.getByRole('button', { name: 'Rust' }));
+    expect(screen.queryByRole('button', { name: /Soma variádica/ })).not.toBeInTheDocument();
+    expect(JSON.parse(storage.getItem(PreferencesStore.KEY)!)).toMatchObject({ languageId: 'rust' });
+
+    fireEvent.click(screen.getByRole('button', { name: /Aleatório/ }));
+    expect(screen.getByText('Sua solução é enviada ao Rust Playground.')).toBeInTheDocument();
+    const input = screen.getByLabelText(/Sua solução em Rust/) as HTMLTextAreaElement;
+    act(() => typeInto(input, 'pub fn x() {}'));
+    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
+    await act(async () => {});
+    expect(rustEvaluator.evaluate).toHaveBeenCalledWith('pub fn x() {}', expect.objectContaining({ tests: expect.stringContaining('mod checks') }));
+    expect(goEvaluator.evaluate).not.toHaveBeenCalled();
+    expect(screen.getByText('Aprovado')).toBeInTheDocument();
+    expect(screen.getByText(/pelo Rust Playground/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Histórico' }));
+    expect(screen.getByRole('cell', { name: 'FizzBuzz com match' })).toBeInTheDocument();
+  });
+});

@@ -161,6 +161,7 @@ h3 { font-size: 1.05rem; }
 .prompt summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; }
 .prompt__title { font-weight: 600; }
 .prompt__text { margin: 8px 0 4px; max-height: 28vh; overflow-y: auto; }
+.prompt__notice { margin: 0 0 4px; }
 .editor { flex: 1; min-height: 120px; display: flex; }
 .editor__input {
   flex: 1; width: 100%; resize: none; padding: 12px; border-radius: var(--radius);

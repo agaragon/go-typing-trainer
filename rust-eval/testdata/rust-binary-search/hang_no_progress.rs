@@ -1,0 +1,14 @@
+use std::cmp::Ordering;
+
+pub fn binary_search(nums: &[i32], target: i32) -> Option<usize> {
+    let (mut lo, mut hi) = (0, nums.len());
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        match target.cmp(&nums[mid]) {
+            Ordering::Less => hi = mid,
+            Ordering::Greater => lo = mid,
+            Ordering::Equal => return Some(mid),
+        }
+    }
+    None
+}

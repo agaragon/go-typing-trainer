@@ -30,10 +30,12 @@ type Screen =
 
 interface Prefs {
   physicalLayoutId: 'us-ansi' | 'abnt2';
+  /** Language shown in the challenge list (and used by "random"). */
+  languageId: string;
   theme: 'auto' | 'light' | 'dark';
 }
 
-const DEFAULT_PREFS: Prefs = { physicalLayoutId: 'abnt2', theme: 'auto' };
+const DEFAULT_PREFS: Prefs = { physicalLayoutId: 'abnt2', languageId: 'go', theme: 'auto' };
 
 export interface AppProps {
   store?: HistoryStore;
@@ -128,6 +130,7 @@ export function App({
     if (practicing?.evaluation) evaluators[practicing.languageId]?.warmUp();
   }, [practicing, evaluators]);
   const language = (id: string) => languages.find((l) => l.id === id) ?? languages[0]!;
+  const currentLanguageId = language(prefs.languageId).id;
 
   const start = useCallback(
     (challengeId: string) => setScreen((s) => ({ name: 'practice', challengeId, attempt: (s.name === 'practice' ? s.attempt : 0) + 1 })),
@@ -136,11 +139,11 @@ export function App({
 
   const startRandom = useCallback(
     (difficulty: Difficulty | 'all') => {
-      const pool = challenges.filter((c) => difficulty === 'all' || c.difficulty === difficulty);
+      const pool = challenges.filter((c) => c.languageId === currentLanguageId && (difficulty === 'all' || c.difficulty === difficulty));
       const c = randomChallenge(pool, random);
       if (c) start(c.id);
     },
-    [challenges, random, start],
+    [challenges, currentLanguageId, random, start],
   );
 
   // App shortcuts from the manifest (long-press on the installed icon).
@@ -236,6 +239,7 @@ export function App({
         key={`${challenge.id}-${screen.attempt}`}
         challenge={challenge}
         language={language(challenge.languageId)}
+        notice={challenge.evaluation ? evaluators[challenge.languageId]?.notice : undefined}
         onFinish={(events, code) => finish(challenge, events, code)}
         onBack={() => setScreen({ name: 'list' })}
         now={now}
@@ -263,7 +267,11 @@ export function App({
         previous={previousComparable(sessions, session)}
         layout={session.inputSource === 'virtual' ? VIRTUAL : findLayout(prefs.physicalLayoutId)}
         problems={problems}
-        suggestion={suggestChallenge(challenges, problems, challenge.id)}
+        suggestion={suggestChallenge(
+          challenges.filter((c) => c.languageId === challenge.languageId),
+          problems,
+          challenge.id,
+        )}
         onRepeat={() => start(challenge.id)}
         onList={() => setScreen({ name: 'list' })}
         onStart={start}
@@ -282,6 +290,7 @@ export function App({
       <History
         sessions={sessions}
         challenges={challenges}
+        languages={languages}
         defaultLayoutId={prefs.physicalLayoutId}
         onExport={exportHistory}
         onClear={() => void clearHistory()}
@@ -303,7 +312,17 @@ export function App({
       />
     );
   } else {
-    content = <ChallengeList challenges={challenges} sessions={sessions} onStart={start} onRandom={startRandom} />;
+    content = (
+      <ChallengeList
+        challenges={challenges}
+        languages={languages}
+        languageId={currentLanguageId}
+        onLanguage={(languageId) => setPrefs({ ...prefs, languageId })}
+        sessions={sessions}
+        onStart={start}
+        onRandom={startRandom}
+      />
+    );
   }
 
   return (

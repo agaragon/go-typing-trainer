@@ -1,0 +1,24 @@
+{
+  "_comment": "Real answers of https://play.rust-lang.org/execute (tests: true, crateType lib), captured on 2026-12-28. In each program the solution is line 1 and the tests come after it.",
+  "fail": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "\nrunning 3 tests\ntest checks::empty ... ok\ntest checks::basic ... FAILED\ntest checks::idx ... FAILED\n\nfailures:\n\n---- checks::basic stdout ----\n\nthread 'checks::basic' (50) panicked at src/lib.rs:5:26:\nassertion `left == right` failed: reverse(\"abc\")\n  left: \"abc\"\n right: \"cba\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- checks::idx stdout ----\n\nthread 'checks::idx' (52) panicked at src/lib.rs:7:59:\nindex out of bounds: the len is 0 but the index is 3\n\n\nfailures:\n    checks::basic\n    checks::idx\n\ntest result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s\n     Running unittests src/lib.rs (target/debug/build/playground/ca8b29c070372f88/out/playground-ca8b29c070372f88)\nerror: test failed, to rerun pass `--lib`\n"
+  },
+  "cerr": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\nerror[E0308]: mismatched types\n --> src/lib.rs:1:48\n  |\n1 | pub fn reverse(s: &str) -> String { let x = 5; s }\n  |                            ------              ^ expected `String`, found `&str`\n  |                            |\n  |                            expected `String` because of return type\n  |\nhelp: try using a conversion method\n  |\n1 | pub fn reverse(s: &str) -> String { let x = 5; s.to_string() }\n  |                                                 ++++++++++++\n\nFor more information about this error, try `rustc --explain E0308`.\nerror: could not compile `playground` (lib) due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nerror: could not compile `playground` (lib test) due to 1 previous error\n"
+  },
+  "hang": {
+    "error": "The operation timed out: deadline has elapsed"
+  },
+  "so": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "\nrunning 1 test\n",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s\n     Running unittests src/lib.rs (target/debug/build/playground/ca8b29c070372f88/out/playground-ca8b29c070372f88)\n\nthread 'checks::t' (49) has overflowed its stack\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `--lib`\n\nCaused by:\n  process didn't exit successfully: `/playground/target/debug/build/playground/ca8b29c070372f88/out/playground-ca8b29c070372f88` (signal: 6, SIGABRT: process abort signal)\n"
+  }
+}

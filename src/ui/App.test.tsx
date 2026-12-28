@@ -129,13 +129,30 @@ describe('App flows', () => {
     expect(screen.getByText('Nenhuma sessão ainda')).toBeInTheDocument();
   });
 
+  it('filters the history by language, with separate speed summaries', () => {
+    const storage = new MemoryStorage();
+    const history = new HistoryStore(storage);
+    history.add(sessionFrom(typeScript(['abc']), { id: 'g', challengeId: 'go-fizzbuzz', endedAt: 1 }));
+    history.add(sessionFrom(typeScript(['abcdef'], { step: 50 }), { id: 'r', languageId: 'rust', challengeId: 'rust-fizzbuzz', endedAt: 2 }));
+    renderApp(storage);
+    fireEvent.click(screen.getByRole('button', { name: 'Histórico' }));
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByText(/· Rust/)).toBeInTheDocument();
+    const filter = screen.getByRole('group', { name: 'Filtrar por linguagem' });
+    fireEvent.click(within(filter).getByRole('button', { name: 'Rust' }));
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    expect(screen.getByRole('cell', { name: /FizzBuzz com match/ })).toBeInTheDocument();
+    expect(screen.getByText(/precisão média .* · 1 sessões/)).toBeInTheDocument();
+    expect(screen.getByText('Mapa acumulado (1 sessões)')).toBeInTheDocument();
+  });
+
   it('persists the keyboard layout and theme preferences', () => {
     const { storage } = renderApp();
     const select = screen.getByLabelText('Layout do teclado físico') as HTMLSelectElement;
     expect(select.value).toBe('abnt2'); // default
     fireEvent.change(select, { target: { value: 'us-ansi' } });
     fireEvent.click(screen.getByRole('button', { name: /Tema/ }));
-    expect(JSON.parse(storage.getItem(PreferencesStore.KEY)!)).toEqual({ physicalLayoutId: 'us-ansi', theme: 'dark' });
+    expect(JSON.parse(storage.getItem(PreferencesStore.KEY)!)).toEqual({ physicalLayoutId: 'us-ansi', languageId: 'go', theme: 'dark' });
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
 });

@@ -1,20 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DIFFICULTY_LABEL } from '../../data/catalog';
-import type { Challenge, Difficulty, SessionRecord } from '../../domain/types';
+import type { Challenge, Difficulty, Language, SessionRecord } from '../../domain/types';
 import { num } from '../format';
 
 interface Props {
   challenges: readonly Challenge[];
+  languages: readonly Language[];
+  languageId: string;
+  onLanguage: (languageId: string) => void;
   sessions: readonly SessionRecord[];
   onStart: (challengeId: string) => void;
   onRandom: (difficulty: Difficulty | 'all') => void;
 }
 
-export function ChallengeList({ challenges, sessions, onStart, onRandom }: Props) {
+export function ChallengeList({ challenges, languages, languageId, onLanguage, sessions, onStart, onRandom }: Props) {
   const [filter, setFilter] = useState<Difficulty | 'all'>('all');
   const visible = useMemo(
-    () => challenges.filter((c) => filter === 'all' || c.difficulty === filter),
-    [challenges, filter],
+    () => challenges.filter((c) => c.languageId === languageId && (filter === 'all' || c.difficulty === filter)),
+    [challenges, languageId, filter],
   );
   const solved = useMemo(
     () => new Set(sessions.filter((s) => s.evaluation?.verdict === 'passed').map((s) => s.challengeId)),
@@ -40,6 +43,15 @@ export function ChallengeList({ challenges, sessions, onStart, onRandom }: Props
   return (
     <main className="screen screen--list">
       <div className="toolbar">
+        {languages.length > 1 && (
+          <div className="segmented" role="group" aria-label="Linguagem">
+            {languages.map((l) => (
+              <button key={l.id} type="button" aria-pressed={languageId === l.id} onClick={() => onLanguage(l.id)}>
+                {l.name}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="segmented" role="group" aria-label="Filtrar por dificuldade">
           {(['all', 'easy', 'medium', 'hard'] as const).map((d) => (
             <button key={d} type="button" aria-pressed={filter === d} onClick={() => setFilter(d)}>

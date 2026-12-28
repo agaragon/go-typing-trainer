@@ -35,6 +35,10 @@ jobs:
       # challenge's tests accept the correct reference solutions and reject the wrong ones.
       - run: npm run build:wasm
       - run: npm run test:go
+      # Rust: the app evaluates on the Rust Playground; here the same tests run with
+      # the runner's rustc against correct and wrong reference solutions.
+      - run: rustc --version
+      - run: npm run test:rust
       - run: npm run typecheck
       - run: npm run coverage
       - uses: actions/upload-artifact@v4

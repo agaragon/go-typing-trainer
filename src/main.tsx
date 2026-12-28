@@ -8,14 +8,15 @@ import { HistoryStore } from './storage/historyStore';
 import { SyncService } from './sync/syncService';
 import { convexRemote } from './sync/remote';
 import { browserEvaluator } from './evaluation/workerEvaluator';
+import { PlaygroundEvaluator } from './evaluation/rustPlayground';
 
 // Cloud sync is optional: without VITE_CONVEX_URL the app is fully local.
 const store = new HistoryStore();
 const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
 const sync = convexUrl ? new SyncService(store, convexRemote(convexUrl), safeStorage()) : null;
 
-// The Go evaluator runs in a Web Worker (public/wasm/), loaded on first use.
-const evaluators = { go: browserEvaluator() };
+// Go is evaluated in a Web Worker (public/wasm/), loaded on first use; Rust by the Rust Playground.
+const evaluators = { go: browserEvaluator(), rust: new PlaygroundEvaluator() };
 
 function safeStorage(): Storage | null {
   try {

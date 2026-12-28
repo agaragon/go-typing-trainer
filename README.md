@@ -1,10 +1,11 @@
-# Go Typing — treino de digitação de código Go
+# Go Typing — treino de digitação de código Go e Rust
 
 Aplicação React + TypeScript para treinar a movimentação dos dedos, a precisão
-e a velocidade digitando código Go. O usuário escolhe um desafio, escreve a solução numa área de
+e a velocidade digitando código Go e Rust. O usuário escolhe um desafio, escreve a solução numa área de
 texto e, ao final, vê métricas da sessão, um **mapa de calor do teclado** e se a solução está
-**correta**: o código é verificado com o type checker oficial do Go e testado num interpretador Go,
-tudo dentro do navegador. Funciona com teclado físico (desktop) e com teclado virtual (celular), e
+**correta**. Em Go, o código é verificado com o type checker oficial e testado num interpretador,
+tudo dentro do navegador. Em Rust, ele é compilado e testado pelo
+[Rust Playground](https://play.rust-lang.org) oficial. Funciona com teclado físico (desktop) e com teclado virtual (celular), e
 guarda o histórico no navegador (com sincronização opcional entre aparelhos).
 
 **Demo:** https://agaragon.github.io/go-typing-trainer/ (publicada pelo GitHub Actions a cada push em `main`)
@@ -31,7 +32,8 @@ guarda o histórico no navegador (com sincronização opcional entre aparelhos).
 
 ## Setup
 
-Requisitos: Node 20+ (testado com Node 22), npm e Go 1.27+ (para gerar o avaliador).
+Requisitos: Node 20+ (testado com Node 22), npm e Go 1.27+ (para gerar o avaliador Go). O
+`rustc` (stable) só é preciso para `npm run test:rust`.
 
 ```bash
 npm ci
@@ -53,6 +55,7 @@ npm run dev          # http://localhost:5173
 | `npm run typecheck` | checagem de tipos |
 | `npm run build:wasm` | compila o avaliador Go para WebAssembly em `public/wasm/` |
 | `npm run test:go` | testes do avaliador e de todos os desafios contra as soluções de referência |
+| `npm run test:rust` | todos os desafios Rust contra as soluções de referência, com o `rustc` local |
 | `npm run build` | build de produção em `dist/` |
 | `npm run preview` | serve o build (também na rede local) |
 | `npx convex dev` | (opcional) publica as funções em `convex/` num deployment de desenvolvimento e grava `VITE_CONVEX_URL` em `.env.local` |
@@ -133,6 +136,8 @@ partir da sequência de eventos de entrada.
 
 ## Avaliação da solução
 
+### Go
+
 Ao finalizar, a solução é avaliada em três camadas, **sem servidor**:
 
 | Camada | Executa o código? | O que verifica | Como |
@@ -194,6 +199,52 @@ que também é sincronizado. A lista de desafios marca os já resolvidos.
 erradas de referência); goroutines contam no limite de tempo mas não no de memória; os desafios
 pedem funções com assinatura fixa, não programas que imprimem.
 
+### Rust
+
+Rust não dá para avaliar dentro do navegador: o `rustc` não tem versão para WebAssembly que um
+celular consiga baixar (os experimentos têm centenas de MB) e não existe um interpretador maduro como o
+Yaegi. Saber se o código compila depende do borrow checker e do sistema de traits, que só existem
+no compilador de verdade. Por isso a avaliação usa o **Rust Playground oficial**
+(`https://play.rust-lang.org/execute`), que aceita chamadas de qualquer site (CORS `*`) e roda
+`cargo test` (edição 2024, canal stable).
+
+[`src/evaluation/rustPlayground.ts`](src/evaluation/rustPlayground.ts):
+
+1. **Requisitos no navegador, antes de enviar:** as construções pedidas (`"uses": ["match"]`,
+   `["thread::spawn", "mpsc"]`, `["'a"]`) são procuradas no texto sem comentários e strings.
+   Palavras casam como palavra inteira (`for` não casa com `format!`). É uma checagem textual,
+   porque não há parser de Rust no navegador.
+2. **Programa:** a solução e o arquivo de testes do desafio (`rust-tests/<id>.rs`, um
+   `#[cfg(test)] mod checks { use super::*; … }`) viram um único `lib.rs`.
+3. **Resposta → veredito** (função pura `interpret`, testada com respostas reais capturadas):
+   - erro do compilador na solução → **Não compila**, com linha e coluna e a mensagem principal
+     do `rustc` (inclusive de borrow checker);
+   - erros só no trecho dos testes (a solução compila sozinha, mas falta a função pedida ou a
+     assinatura é outra) → **Não atende ao enunciado**;
+   - `assert_eq!` que falha nos testes → **Reprovado nos testes**, com "obtido X, esperado Y";
+   - panic dentro da solução (`unwrap` em `None`, índice fora da faixa) ou estouro de pilha →
+     **Erro de execução**, com a linha;
+   - o Playground interrompe a execução em ~10 s → **Tempo esgotado**;
+   - sem internet, limite de uso (HTTP 429) ou resposta estranha → **Avaliação indisponível**
+     (nada é salvo, dá para tentar de novo).
+
+**O que muda em relação ao Go:**
+
+- **Precisa de internet:** sem conexão, os desafios funcionam para digitação e a avaliação fica
+  indisponível até você tentar de novo.
+- **O código sai do aparelho:** a tela de prática avisa que a solução vai para o Rust
+  Playground. Só o código do exercício é enviado.
+- **O serviço é comunitário:** é mantido pelo projeto Rust, sem garantia de disponibilidade, e
+  pede uso moderado. O app faz uma chamada por sessão finalizada (ou por clique em "tentar de
+  novo"), nunca enquanto você digita. Uma avaliação leva cerca de 1,5 s.
+
+**Garantia dos testes:** em `rust-eval/testdata/<id>/` há soluções de referência cujo prefixo diz
+o veredito esperado: `ok_` (aprovado), `wrong_` (reprovado), `cerr_` (não compila),
+`badsig_`/`req_` (não atende), `panic_` (erro de execução) e `hang_` (tempo esgotado).
+`npm run test:rust` monta cada uma com o mesmo `buildProgram`, roda `rustc --test` localmente
+(laço infinito cortado em 5 s) e passa a saída pelo mesmo `interpret` do app. A CI falha se um
+desafio aprovar uma solução errada ou reprovar uma correta. Hoje são 43 soluções para 14 desafios.
+
 ## Arquitetura
 
 ```
@@ -215,13 +266,16 @@ src/
 │   ├── remote.ts      # interface RemoteHistory + implementação Convex (HTTP)
 │   └── syncService.ts # fila de envio persistente, sync serializado, status
 ├── evaluation/        # avaliação da solução (independente de React)
-│   ├── types.ts       # contrato com o módulo WASM (CheckResult, RunResult)
-│   ├── verdict.ts     # função pura: verificação + testes → veredito
-│   └── workerEvaluator.ts # Web Worker, tempo limite, recriação após travar
+│   ├── types.ts       # contrato CodeEvaluator; CheckResult/RunResult do módulo WASM
+│   ├── verdict.ts     # Go: função pura verificação + testes → veredito
+│   ├── workerEvaluator.ts # Go: Web Worker, tempo limite, recriação após travar
+│   └── rustPlayground.ts  # Rust: requisitos, programa, Playground, resposta → veredito
 ├── data/              # desafios e linguagens como dados + carregador validado
 │   ├── languages.json
 │   ├── challenges/go.json      # enunciado, dificuldade, requisitos
 │   ├── challenges/go-tests/    # um arquivo de testes Go por desafio
+│   ├── challenges/rust.json    # idem para Rust
+│   ├── challenges/rust-tests/  # um módulo #[cfg(test)] por desafio
 │   └── catalog.ts
 └── ui/                # React: telas, componentes, hooks
 
@@ -232,6 +286,10 @@ go-eval/               # avaliador em Go, compilado para WebAssembly
 ├── challenges/        # testa cada desafio contra as soluções de referência
 ├── testdata/<id>/     # soluções ok_/wrong_/hang_/panic_ por desafio
 └── tools/genstdlib/   # gera os dados de tipo da biblioteca padrão
+
+rust-eval/             # verificação dos desafios Rust com o rustc local (npm run test:rust)
+├── references.check.ts
+└── testdata/<id>/     # soluções ok_/wrong_/cerr_/badsig_/req_/hang_/panic_ por desafio
 ```
 
 Backend opcional em [`convex/`](convex/): `schema.ts` (tabela `sessions`) e `sessions.ts`
@@ -301,7 +359,7 @@ apontando para elas. Sem o secret, o site é publicado no modo local.
 
 ## Como adicionar um desafio
 
-Edite [`src/data/challenges/go.json`](src/data/challenges/go.json) e acrescente um objeto:
+Edite [`src/data/challenges/go.json`](src/data/challenges/go.json) (ou `rust.json`) e acrescente um objeto:
 
 ```json
 {
@@ -327,28 +385,38 @@ e, em `go-eval/testdata/<id>/`, pelo menos uma solução correta (`ok_*.go`) e u
 (`wrong_*.go`). Rode `npm run test:go`: ele falha se os testes reprovarem uma solução correta ou
 aprovarem uma errada. Um desafio sem arquivo de testes fica só como treino de digitação.
 
+Em Rust: os testes ficam em `src/data/challenges/rust-tests/<id>.rs` (copie um existente: um
+`#[cfg(test)] mod checks` com `#[test]` e `assert_eq!(…, "contexto")`), as soluções de referência em
+`rust-eval/testdata/<id>/` e a verificação é `npm run test:rust`. Em `requirements`, só `uses` vale
+(tokens procurados no texto).
+
 Nenhum código muda. O carregador ([`catalog.ts`](src/data/catalog.ts)) valida cada entrada e
 recusa ids duplicados, e um teste garante que o catálogo continua válido.
 
 ## Como adicionar outra linguagem
 
 A linguagem é um conceito explícito do modelo (`Language`, `Challenge.languageId`,
-`SessionRecord.languageId`), mesmo com uma só linguagem hoje. Para adicionar, por exemplo, Rust:
+`SessionRecord.languageId`). Rust entrou exatamente por este caminho, e uma terceira linguagem
+seguiria os mesmos passos:
 
-1. Acrescente `{ "id": "rust", "name": "Rust", "tabSize": 4, "focusSymbols": ["::", "->", "&mut"] }`
-   em `languages.json`.
-2. Crie `src/data/challenges/rust.json` e registre o arquivo em `CHALLENGE_FILES`
-   (`catalog.ts`).
-3. Para avaliar soluções, implemente `CodeEvaluator` (`src/evaluation/types.ts`) para a linguagem e
-   registre-o em `main.tsx` (`evaluators.rust`). Sem avaliador, os desafios funcionam só como treino
-   de digitação.
-4. Na interface, um filtro por linguagem na lista de desafios (o `ChallengeList` já recebe a
-   lista pronta).
+1. Uma entrada em [`languages.json`](src/data/languages.json):
+   `{ "id": "rust", "name": "Rust", "tabSize": 4, "focusSymbols": ["::", "->", …] }`.
+2. `src/data/challenges/<id>.json` e a pasta de testes `<id>-tests/`, registrados em
+   `CHALLENGE_FILES` ([`catalog.ts`](src/data/catalog.ts)).
+3. Para avaliar soluções, uma implementação de `CodeEvaluator` (`src/evaluation/types.ts`)
+   registrada em `main.tsx` (`evaluators.rust = new PlaygroundEvaluator()`). O `notice` opcional do
+   avaliador aparece na tela de prática. Sem avaliador, os desafios funcionam só como treino de
+   digitação.
 
-Nada em métricas, captura, mapa de calor, persistência ou sincronização muda: eles trabalham com caracteres e
-eventos, não com linguagens. O histórico existente continua válido porque toda sessão já grava
-`languageId: "go"`; ids de desafio são globais (prefixo `go-`), então não colidem. O teste
-`supports adding a second language purely with data` cobre esse caminho.
+A interface se adapta sozinha: com mais de uma linguagem, a lista de desafios ganha o seletor (a
+escolha fica nas preferências e vale também para "Aleatório" e para o atalho do app instalado), e o
+histórico ganha um filtro por linguagem. As velocidades do resumo seguem esse filtro, porque digitar
+Rust e Go não é comparável. A sugestão de próximo desafio fica na mesma linguagem.
+
+Nada em métricas, captura, mapa de calor, persistência ou sincronização mudou: eles trabalham com
+caracteres e eventos, não com linguagens. O histórico existente continuou válido porque toda sessão
+já gravava `languageId: "go"`, e os ids de desafio são globais (prefixos `go-` e `rust-`), então não
+colidem.
 
 ---
 
@@ -515,7 +583,8 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
 npm run coverage
 ```
 
-126 testes em 18 arquivos (Vitest), mais os testes Go do avaliador (`npm run test:go`), cobrindo:
+145 testes em 19 arquivos (Vitest), mais os testes Go do avaliador (`npm run test:go`) e os desafios
+Rust contra o `rustc` (`npm run test:rust`), cobrindo:
 
 | Área | Arquivo | Destaques |
 | --- | --- | --- |
@@ -525,8 +594,10 @@ npm run coverage
 | Captura | `capture/*.test.ts` | teclado físico, Android (`Unidentified`), iOS (tecla real + teclado aberto), composição, Tab/Esc, colar bloqueado, apagar vazio |
 | Persistência | `storage/historyStore.test.ts` | ida e volta, corrompido, parcial, migração v1, versão mais nova, cota, teto |
 | Sincronização | `sync/*.test.ts`, `ui/AppSync.test.tsx` | dois aparelhos com o mesmo código, fila offline que sobrevive a recarregar, sync serializado, pareamento por link `#sync=` e por código colado, erro de rede, apagar na nuvem, chamadas ao Convex (servidor falso em memória) |
-| Catálogo | `data/catalog.test.ts` | ≥ 10 desafios, símbolos de Go, validação, segunda linguagem só com dados |
+| Catálogo | `data/catalog.test.ts` | ≥ 10 desafios por linguagem, símbolos de Go e de Rust, validação, segunda linguagem só com dados |
 | Avaliação | `evaluation/*.test.ts`, `ui/AppEvaluation.test.tsx` | todos os vereditos, tempo limite e recriação do worker, deadlock, avaliador indisponível e nova tentativa, linha com erro destacada, veredito salvo |
+| Avaliação Rust | `evaluation/rustPlayground.test.ts` | respostas reais do Playground (teste falhando, erro de compilação, tempo esgotado, estouro de pilha), panic na solução × no teste × em thread criada pela solução, erro só nos testes → enunciado, requisitos textuais, offline, HTTP 429 |
+| Desafios (Rust) | `rust-eval/references.check.ts` | cada desafio contra 43 soluções de referência com o `rustc` local |
 | Desafios (Go) | `go-eval/challenges`, `check`, `run` | cada desafio contra 36 soluções de referência (corretas de formas diferentes, erradas, laço infinito, panic), diagnósticos, imports, requisitos |
 | PWA | `ui/hooks/useInstallPrompt.test.tsx`, `pwa/precache.test.ts` | diálogo de instalação aceito e recusado, instruções no iOS e iPadOS, já instalado, atalhos do manifesto, lista de pré-cache e versão que muda com o conteúdo |
 | Interface | `ui/App.test.tsx`, `ErrorBoundary.test.tsx` | fluxo completo prática → resumo → histórico, atalhos, reinício, aleatório, correção da origem, estados vazio e de erro, preferências, mapa de calor acessível |
@@ -539,6 +610,8 @@ artefato da CI.
 ## Limitações e próximos passos
 
 - A avaliação depende de testes escritos à mão; testes incompletos podem aprovar código errado.
+- A avaliação de Rust depende do Rust Playground: precisa de internet e de o serviço estar no ar.
+  Os requisitos de Rust são checados no texto, não numa AST.
 - O avaliador tem ~4 MB (gzip), baixados na primeira vez que um desafio é aberto; testado no
   Chromium (desktop), ainda não no Safari/iOS.
 - A detecção de origem é heurística; por isso existe a correção manual no resumo.

@@ -40,7 +40,11 @@ export interface Language {
 export interface Requirements {
   /** "Reverse" → "func(string) string"; methods as "Stack.Push". Parameter names are ignored. */
   funcs?: Record<string, string>;
-  /** Constructs that must appear: go, defer, select, chan-recv, chan-send, range, generics, closure. */
+  /**
+   * Constructs that must appear. Go (checked on the AST): go, defer, select, chan-recv,
+   * chan-send, range, generics, closure. Rust (checked on the text, without comments
+   * and strings): tokens such as "match", "?", "'a", "thread::spawn".
+   */
   uses?: string[];
 }
 

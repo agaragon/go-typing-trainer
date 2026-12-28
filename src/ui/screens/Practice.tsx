@@ -9,12 +9,14 @@ import { formatDuration, pct } from '../format';
 interface Props {
   challenge: Challenge;
   language: Language;
+  /** Shown under the prompt, e.g. that the solution is sent to a remote evaluator. */
+  notice?: string;
   onFinish: (events: readonly InputEvent[], text: string) => void;
   onBack: () => void;
   now?: () => number;
 }
 
-export function Practice({ challenge, language, onFinish, onBack, now }: Props) {
+export function Practice({ challenge, language, notice, onFinish, onBack, now }: Props) {
   const session = useTypingSession(now);
   const touch = useIsTouch();
   const [showStats, setShowStats] = useState(true);
@@ -59,6 +61,7 @@ export function Practice({ challenge, language, onFinish, onBack, now }: Props) 
           <span className="badge">{language.name}</span>
         </summary>
         <p className="prompt__text">{challenge.prompt}</p>
+        {notice && <p className="prompt__notice muted small">{notice}</p>}
       </details>
 
       <div className="editor">
@@ -80,7 +83,7 @@ export function Practice({ challenge, language, onFinish, onBack, now }: Props) 
           data-gramm="false"
           data-enable-grammarly="false"
           {...{ writingsuggestions: 'false' }}
-          placeholder={`package main\n\n// o cronômetro começa na primeira tecla`}
+          placeholder={`// sua solução em ${language.name}\n// o cronômetro começa na primeira tecla`}
           aria-describedby="practice-help"
           onKeyDown={onKeyDown}
         />

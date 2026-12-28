@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Go Typing — treino de digitação em Go",
+  "name": "Go Typing — treino de digitação em Go e Rust",
   "short_name": "Go Typing",
-  "description": "Treino de digitação de código Go, com métricas, mapa de calor do teclado e avaliação da solução.",
+  "description": "Treino de digitação de código Go e Rust, com métricas, mapa de calor do teclado e avaliação da solução.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

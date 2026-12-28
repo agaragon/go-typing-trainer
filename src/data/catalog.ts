@@ -1,6 +1,7 @@
 import type { Challenge, Difficulty, Language, Requirements } from '../domain/types';
 import languagesJson from './languages.json';
 import goChallenges from './challenges/go.json';
+import rustChallenges from './challenges/rust.json';
 
 /**
  * Challenge catalogue. Challenges are plain data: one JSON file per language,
@@ -15,9 +16,11 @@ export interface LanguageFiles {
 
 /** Vite turns this into a map of path → file content at build time. */
 const goTestFiles = import.meta.glob<string>('./challenges/go-tests/*.go', { query: '?raw', import: 'default', eager: true });
+const rustTestFiles = import.meta.glob<string>('./challenges/rust-tests/*.rs', { query: '?raw', import: 'default', eager: true });
 
 const CHALLENGE_FILES: Record<string, LanguageFiles> = {
   go: { challenges: goChallenges, tests: byBasename(goTestFiles) },
+  rust: { challenges: rustChallenges, tests: byBasename(rustTestFiles) },
 };
 
 export function byBasename(files: Record<string, string>): Record<string, string> {

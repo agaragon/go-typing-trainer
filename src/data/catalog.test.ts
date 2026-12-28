@@ -5,11 +5,19 @@ describe('catalog', () => {
   it('ships at least 10 Go challenges', () => {
     const go = CATALOG.challenges.filter((c) => c.languageId === 'go');
     expect(go.length).toBeGreaterThanOrEqual(10);
-    expect(CATALOG.languages.map((l) => l.id)).toEqual(['go']);
+    expect(CATALOG.languages.map((l) => l.id)).toEqual(['go', 'rust']);
+  });
+
+  it('ships at least 10 Rust challenges that exercise Rust symbols', () => {
+    const rust = CATALOG.challenges.filter((c) => c.languageId === 'rust');
+    expect(rust.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(rust.map((c) => c.difficulty))).toEqual(new Set(['easy', 'medium', 'hard']));
+    const text = rust.map((c) => c.prompt + c.symbols.join('')).join('');
+    for (const s of ['::', '->', '=>', '&mut', "'a", '|', '?', '#[', '<T>']) expect(text).toContain(s);
   });
 
   it('exercises the key Go symbols across the set', () => {
-    const text = CATALOG.challenges.map((c) => c.prompt + c.symbols.join('')).join('');
+    const text = CATALOG.challenges.filter((c) => c.languageId === 'go').map((c) => c.prompt + c.symbols.join('')).join('');
     for (const s of [':=', '{', '}', '[', ']', '(', ')', '<-', '...', '*', '&', '%', '_']) expect(text).toContain(s);
   });
 
@@ -43,9 +51,10 @@ describe('catalog', () => {
     ]);
   });
 
-  it('gives every Go challenge tests and requirements', () => {
+  it('gives every challenge tests and requirements', () => {
     for (const c of CATALOG.challenges) {
-      expect(c.evaluation?.tests, c.id).toContain('func checkSolution() []string');
+      const marker = c.languageId === 'go' ? 'func checkSolution() []string' : 'mod checks {';
+      expect(c.evaluation?.tests, c.id).toContain(marker);
       expect(c.evaluation?.requirements, c.id).toBeDefined();
     }
     expect(byBasename({ './x/go-fizzbuzz.go': 'a' })).toEqual({ 'go-fizzbuzz': 'a' });
