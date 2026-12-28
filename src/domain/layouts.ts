@@ -157,10 +157,13 @@ export const VIRTUAL: KeyboardLayout = {
   ],
 };
 
-export const LAYOUTS: readonly KeyboardLayout[] = [US_ANSI, ABNT2, VIRTUAL];
+export const LAYOUTS: readonly KeyboardLayout[] = [ABNT2, US_ANSI, VIRTUAL];
+
+/** Default physical layout (Brazilian keyboards). */
+export const DEFAULT_LAYOUT = ABNT2;
 
 export function findLayout(id: string): KeyboardLayout {
-  return LAYOUTS.find((l) => l.id === id) ?? US_ANSI;
+  return LAYOUTS.find((l) => l.id === id) ?? DEFAULT_LAYOUT;
 }
 
 /** char → key (+ modifiers). The first definition of a character wins. */

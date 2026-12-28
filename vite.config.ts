@@ -21,6 +21,7 @@ export default defineConfig({
         'src/domain/**': { lines: 95, branches: 90 },
         'src/capture/**': { lines: 95, branches: 80 },
         'src/storage/**': { lines: 90, branches: 85 },
+        'src/sync/**': { lines: 95, branches: 90 },
       },
     },
   },

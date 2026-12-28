@@ -4,11 +4,27 @@ import { App } from './ui/App';
 import { ErrorBoundary } from './ui/components/ErrorBoundary';
 import './ui/styles.css';
 import { registerServiceWorker } from './sw-register';
+import { HistoryStore } from './storage/historyStore';
+import { SyncService } from './sync/syncService';
+import { convexRemote } from './sync/remote';
+
+// Cloud sync is optional: without VITE_CONVEX_URL the app is fully local.
+const store = new HistoryStore();
+const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
+const sync = convexUrl ? new SyncService(store, convexRemote(convexUrl), safeStorage()) : null;
+
+function safeStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
+      <App store={store} sync={sync} />
     </ErrorBoundary>
   </StrictMode>,
 );

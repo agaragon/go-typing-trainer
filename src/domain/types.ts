@@ -86,6 +86,8 @@ export interface SessionRecord {
   challengeId: string;
   startedAt: number;
   endedAt: number;
+  /** Last local edit (e.g. input source corrected). Absent → endedAt. Used to merge synced copies. */
+  updatedAt?: number;
   inputSource: InputSource;
   /** Layout used when the session was recorded (informative). */
   layoutId: string;

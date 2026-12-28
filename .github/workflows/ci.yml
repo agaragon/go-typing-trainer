@@ -17,6 +17,9 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # Job-level so that step `if:` conditions can see it.
+      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +33,17 @@ jobs:
         with:
           name: coverage
           path: coverage/
-      - run: npm run build
+      # With the CONVEX_DEPLOY_KEY secret, main deploys the Convex functions to
+      # production and builds the site pointing at them (VITE_CONVEX_URL).
+      # Without it (or on pull requests) the site is built local-only.
+      - name: Deploy Convex + build
+        if: github.ref == 'refs/heads/main' && env.CONVEX_DEPLOY_KEY != ''
+        run: npx convex deploy --cmd 'npm run build' --cmd-url-env-var-name VITE_CONVEX_URL
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - name: Build (local-only)
+        if: github.ref != 'refs/heads/main' || env.CONVEX_DEPLOY_KEY == ''
+        run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3

@@ -1,6 +1,6 @@
 # Go Typing — treino de digitação de código Go
 
-Aplicação React + TypeScript, **sem backend**, para treinar a movimentação dos dedos, a precisão
+Aplicação React + TypeScript para treinar a movimentação dos dedos, a precisão
 e a velocidade digitando código Go. O usuário escolhe um desafio, escreve a solução numa área de
 texto e, ao final, vê métricas da sessão e um **mapa de calor do teclado**. Funciona com teclado
 físico (desktop) e com teclado virtual (celular), e guarda o histórico no navegador.
@@ -17,6 +17,7 @@ físico (desktop) e com teclado virtual (celular), e guarda o histórico no nave
 - [Métricas](#métricas)
 - [Mapa de calor](#mapa-de-calor)
 - [Arquitetura](#arquitetura)
+- [Sincronização entre aparelhos (Convex)](#sincronização-entre-aparelhos-convex)
 - [Como adicionar um desafio](#como-adicionar-um-desafio)
 - [Como adicionar outra linguagem](#como-adicionar-outra-linguagem)
 - [Decisões de design](#decisões-de-design)
@@ -46,6 +47,7 @@ npm run dev          # http://localhost:5173
 | `npm run typecheck` | checagem de tipos |
 | `npm run build` | build de produção em `dist/` |
 | `npm run preview` | serve o build (também na rede local) |
+| `npx convex dev` | (opcional) publica as funções em `convex/` num deployment de desenvolvimento e grava `VITE_CONVEX_URL` em `.env.local` |
 
 Docker (opcional): `docker build -t go-typing . && docker run -p 8080:80 go-typing`.
 
@@ -112,7 +114,7 @@ partir da sequência de eventos de entrada.
   ("`{ [`: 4 usos"); ao selecionar uma tecla aparecem os valores detalhados; a opção
   **Mostrar números** escreve o valor em cada tecla. A escala de cores também varia em
   luminosidade, não só em matiz.
-- **Layouts:** US (ANSI), ABNT2 e um teclado virtual genérico (páginas *Letras*, *?123* e
+- **Layouts:** ABNT2 (padrão), US (ANSI) e um teclado virtual genérico (páginas *Letras*, *?123* e
   *=\<*). No resumo, o layout segue o tipo de entrada da sessão; no histórico, pode ser escolhido.
 - **Telas pequenas:** o teclado físico (15 teclas por fileira) rola na horizontal em vez de
   encolher as teclas abaixo de um tamanho legível; o teclado virtual cabe na largura do celular.
@@ -133,12 +135,20 @@ src/
 │   └── inputCapture.ts# keydown/beforeinput/input → InputEvent comum
 ├── storage/
 │   └── historyStore.ts# localStorage versionado, migração, dados corrompidos, cota
+├── sync/              # sincronização opcional (local-first) com o Convex
+│   ├── syncKey.ts     # código de sincronização e links de pareamento
+│   ├── merge.ts       # união de históricos; formato remoto
+│   ├── remote.ts      # interface RemoteHistory + implementação Convex (HTTP)
+│   └── syncService.ts # fila de envio persistente, sync serializado, status
 ├── data/              # desafios e linguagens como JSON + carregador validado
 │   ├── languages.json
 │   ├── challenges/go.json
 │   └── catalog.ts
 └── ui/                # React: telas, componentes, hooks
 ```
+
+Backend opcional em [`convex/`](convex/): `schema.ts` (tabela `sessions`) e `sessions.ts`
+(`list`, `upsert`, `clear`).
 
 Fluxo:
 
@@ -148,12 +158,59 @@ DOM events ──► capture (InputCapture) ──► InputEvent[] ──► dom
                          ui (Practice/Summary/History) ◄──────┤
                                                               ▼
                                          storage (HistoryStore: SessionRecord)
+                                                              │ outbox / merge
+                                                              ▼
+                                         sync (SyncService) ◄──► Convex (opcional)
 ```
 
 As dependências apontam para dentro: `ui` usa `capture`, `domain` e `storage`; `capture` e
 `storage` usam apenas os *tipos* de `domain`; `domain` não depende de ninguém. As funções de
 `domain` recebem eventos com tempos e devolvem números, por isso são testadas sem DOM e valem
 igualmente para eventos vindos do desktop e do celular.
+
+## Sincronização entre aparelhos (Convex)
+
+Opcional: sem a variável `VITE_CONVEX_URL`, o app é 100% local, como antes.
+
+**Como funciona para o usuário:** em **Histórico ▸ Sincronização entre aparelhos** aparece um
+link do tipo `…/#sync=<código>`. Abrir esse link em outro aparelho (ou colar o código no campo
+*Conectar*) faz os dois compartilharem o mesmo histórico. Um ícone no cabeçalho mostra o estado
+(☁ sincronizado, ⟳ sincronizando, ⚠ erro).
+
+**Desenho (local-first):**
+
+- O `localStorage` continua sendo a fonte da interface: o app abre instantaneamente e funciona
+  offline.
+- Cada sessão nova ou editada entra numa **fila de envio persistida** (`go-typing-trainer:sync`),
+  então nada se perde se a internet cair ou a aba fechar antes do envio.
+- `sync()` = esvazia a fila (`upsert`, idempotente) → baixa tudo (`list`) → **une por `id`**.
+  Sessões só são criadas, nunca alteradas, exceto pela correção do tipo de entrada; nesse caso
+  vence a edição mais recente (`updatedAt`). Sincronizações concorrentes são serializadas.
+- Sincroniza ao abrir o app, ao terminar ou corrigir uma sessão, ao voltar a ficar online e no
+  botão *Sincronizar agora*. *Apagar histórico* apaga também a cópia na nuvem; se ela não puder
+  ser apagada, nada é apagado.
+- **Identidade sem login:** o código tem 26 caracteres aleatórios (~134 bits), impossível de
+  adivinhar. Funciona como uma senha: quem tem o link lê e grava naquele histórico. Para dados de
+  treino de digitação, a troca simplicidade × segurança vale a pena. Se o app virar multiusuário,
+  dá para trocar por Convex Auth sem mudar a interface `RemoteHistory`.
+- No servidor, `charStats` é guardado como JSON em texto, porque as chaves são caracteres
+  arbitrários (`{`, espaço, `\n`) que não são nomes de campo válidos no Convex. As funções
+  validam o formato e o tamanho dos argumentos.
+
+**Configuração local:**
+
+```bash
+npx convex dev
+```
+
+Na primeira vez, ele faz login no navegador, cria ou escolhe o projeto, publica as funções num
+deployment de desenvolvimento e grava `VITE_CONVEX_URL` em `.env.local`. Deixe-o rodando junto com
+`npm run dev`.
+
+**Produção (GitHub Pages):** crie uma *Production Deploy Key* no painel do Convex (Settings ▸
+Deploy Keys) e salve-a no repositório como secret `CONVEX_DEPLOY_KEY`. A cada push em `main`, a CI
+roda `npx convex deploy --cmd 'npm run build'`, que publica as funções em produção e gera o site já
+apontando para elas. Sem o secret, o site é publicado no modo local.
 
 ## Como adicionar um desafio
 
@@ -190,7 +247,7 @@ A linguagem é um conceito explícito do modelo (`Language`, `Challenge.language
 3. Na interface, um filtro por linguagem na lista de desafios (o `ChallengeList` já recebe a
    lista pronta).
 
-Nada em métricas, captura, mapa de calor ou persistência muda: eles trabalham com caracteres e
+Nada em métricas, captura, mapa de calor, persistência ou sincronização muda: eles trabalham com caracteres e
 eventos, não com linguagens. O histórico existente continua válido porque toda sessão já grava
 `languageId: "go"`; ids de desafio são globais (prefixo `go-`), então não colidem. O teste
 `supports adding a second language purely with data` cobre esse caminho.
@@ -247,7 +304,7 @@ bloqueado e fonte de 16 px (evita o zoom automático do iOS).
   (o Backspace tem contagem própria).
 - **ABNT2 × US:** não dá para descobrir o layout físico pelo navegador de forma confiável
   (`navigator.keyboard.getLayoutMap()` só existe no Chromium e não diz o nome do layout).
-  Por isso o usuário escolhe US ou ABNT2 no cabeçalho, e **o histórico guarda contagens por
+  Por isso o usuário escolhe ABNT2 (padrão) ou US no cabeçalho, e **o histórico guarda contagens por
   caractere, não por tecla**. Trocar o layout reprojeta todo o histórico sem perder nada. Teclas
   mortas do ABNT2 (`` ` ``, `^`, `~`) são atribuídas à tecla morta.
 - Caracteres que não existem no layout aparecem como "Fora do layout".
@@ -312,6 +369,8 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
   cada sessão em ~1–2 KB, contra dezenas de KB com os eventos. O preço é não poder recalcular
   métricas se a fórmula mudar. Por isso as métricas já calculadas ficam gravadas e a versão do
   esquema permite migrar.
+- **Nuvem:** opcional, via Convex; ver [Sincronização](#sincronização-entre-aparelhos-convex).
+  O `localStorage` continua sendo o armazenamento primário.
 - **`localStorage` × `IndexedDB`:** `localStorage`, porque o volume é pequeno (limite de 1000
   sessões ≈ 1–2 MB), a API é síncrona e simples de testar, e funciona em todos os navegadores
   atuais. Se um dia guardarmos eventos brutos, a interface de `HistoryStore` permite trocar
@@ -346,7 +405,7 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
 npm run coverage
 ```
 
-85 testes em 9 arquivos, cobrindo:
+105 testes em 12 arquivos, cobrindo:
 
 | Área | Arquivo | Destaques |
 | --- | --- | --- |
@@ -355,10 +414,11 @@ npm run coverage
 | Progresso | `domain/progress.test.ts` | estatísticas por origem, sessão anterior comparável, sugestão |
 | Captura | `capture/*.test.ts` | teclado físico, Android (`Unidentified`), iOS (tecla real + teclado aberto), composição, Tab/Esc, colar bloqueado, apagar vazio |
 | Persistência | `storage/historyStore.test.ts` | ida e volta, corrompido, parcial, migração v1, versão mais nova, cota, teto |
+| Sincronização | `sync/*.test.ts`, `ui/AppSync.test.tsx` | dois aparelhos com o mesmo código, fila offline que sobrevive a recarregar, sync serializado, pareamento por link `#sync=` e por código colado, erro de rede, apagar na nuvem, chamadas ao Convex (servidor falso em memória) |
 | Catálogo | `data/catalog.test.ts` | ≥ 10 desafios, símbolos de Go, validação, segunda linguagem só com dados |
 | Interface | `ui/App.test.tsx`, `ErrorBoundary.test.tsx` | fluxo completo prática → resumo → histórico, atalhos, reinício, aleatório, correção da origem, estados vazio e de erro, preferências, mapa de calor acessível |
 
-Cobertura atual: ~93% das linhas no total, ~99% em `domain`, 100% das linhas em `capture`. O
+Cobertura atual: ~95% das linhas no total, ~99% em `domain`, 100% das linhas em `capture` e `sync`. O
 `vite.config.ts` define limites mínimos por pasta, mais altos para a lógica pura, e a CI falha se
 algum deles não for atingido. O relatório HTML fica em `coverage/index.html` e é publicado como
 artefato da CI.
@@ -371,5 +431,7 @@ artefato da CI.
   apagamento vazio não é contado.
 - O layout virtual é genérico: as posições exatas variam entre Gboard, SwiftKey e iOS, mas o
   número de trocas de página até cada símbolo, que é o que importa para o treino, é parecido.
+- A sincronização não é em tempo real: um aparelho só vê sessões novas do outro na próxima
+  sincronização (ao abrir, finalizar, voltar a ficar online ou no botão).
 - Possíveis evoluções: modo contagem regressiva, gráfico de evolução, importação do JSON
-  exportado e mais linguagens.
+  exportado, login (Convex Auth) e mais linguagens.

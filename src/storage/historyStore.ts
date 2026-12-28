@@ -40,6 +40,7 @@ export function isSessionRecord(x: unknown): x is SessionRecord {
     typeof s.endedAt === 'number' &&
     (s.inputSource === 'physical' || s.inputSource === 'virtual') &&
     typeof s.layoutId === 'string' &&
+    (s.updatedAt === undefined || typeof s.updatedAt === 'number') &&
     isMetrics(s.metrics) &&
     isCharStats(s.charStats)
   );
@@ -114,8 +115,14 @@ export class HistoryStore {
   }
 
   update(id: string, patch: Partial<Pick<SessionRecord, 'inputSource'>>): SessionRecord[] {
-    const sessions = this.readable().map((s) => (s.id === id ? { ...s, ...patch } : s));
+    const sessions = this.readable().map((s) => (s.id === id ? { ...s, ...patch, updatedAt: this.now() } : s));
     return this.write(sessions);
+  }
+
+  /** Replaces the whole list (used after merging with the synced copy). */
+  replaceAll(sessions: SessionRecord[]): SessionRecord[] {
+    this.readable(); // refuses to overwrite data from a newer app version
+    return this.write([...sessions].sort((a, b) => a.endedAt - b.endedAt).slice(-MAX_SESSIONS));
   }
 
   clear(): void {

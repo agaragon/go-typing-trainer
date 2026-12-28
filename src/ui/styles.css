@@ -236,3 +236,16 @@ h3 { font-size: 1.05rem; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+
+/* ---------- sync ---------- */
+.sync { display: flex; flex-direction: column; gap: 8px; }
+.sync p { margin: 0; }
+.sync__status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sync__status--error { color: var(--danger); }
+.sync__row { display: flex; gap: 8px; }
+.input {
+  flex: 1; min-width: 0; min-height: var(--touch); padding: 6px 10px; font: inherit; font-family: var(--mono); font-size: 16px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text);
+}
+.sync-badge { font-size: 0.85rem; color: var(--muted); }
+.sync-badge--error { color: var(--danger); }

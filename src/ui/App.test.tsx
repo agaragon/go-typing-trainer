@@ -131,9 +131,11 @@ describe('App flows', () => {
 
   it('persists the keyboard layout and theme preferences', () => {
     const { storage } = renderApp();
-    fireEvent.change(screen.getByLabelText('Layout do teclado físico'), { target: { value: 'abnt2' } });
+    const select = screen.getByLabelText('Layout do teclado físico') as HTMLSelectElement;
+    expect(select.value).toBe('abnt2'); // default
+    fireEvent.change(select, { target: { value: 'us-ansi' } });
     fireEvent.click(screen.getByRole('button', { name: /Tema/ }));
-    expect(JSON.parse(storage.getItem(PreferencesStore.KEY)!)).toEqual({ physicalLayoutId: 'abnt2', theme: 'dark' });
+    expect(JSON.parse(storage.getItem(PreferencesStore.KEY)!)).toEqual({ physicalLayoutId: 'us-ansi', theme: 'dark' });
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
 });

@@ -9,6 +9,9 @@ import type { Challenge, Difficulty, InputEvent, Language, SessionRecord } from 
 import type { ReactElement } from 'react';
 import { HistoryStore, PreferencesStore, type LoadResult } from '../storage/historyStore';
 import { Banner } from './components/Banner';
+import { SyncPanel, syncStatusText } from './components/SyncPanel';
+import type { SyncService, SyncStatus } from '../sync/syncService';
+import { parseSyncInput } from '../sync/syncKey';
 import { newId } from './format';
 import { ChallengeList } from './screens/ChallengeList';
 import { History } from './screens/History';
@@ -26,7 +29,7 @@ interface Prefs {
   theme: 'auto' | 'light' | 'dark';
 }
 
-const DEFAULT_PREFS: Prefs = { physicalLayoutId: 'us-ansi', theme: 'auto' };
+const DEFAULT_PREFS: Prefs = { physicalLayoutId: 'abnt2', theme: 'auto' };
 
 export interface AppProps {
   store?: HistoryStore;
@@ -35,6 +38,8 @@ export interface AppProps {
   now?: () => number;
   wallClock?: () => number;
   random?: () => number;
+  /** Optional cloud sync (enabled when VITE_CONVEX_URL is configured). */
+  sync?: SyncService | null;
 }
 
 const LOAD_MESSAGES: Partial<Record<LoadResult['status'], string>> = {
@@ -51,6 +56,7 @@ export function App({
   now,
   wallClock = Date.now,
   random = Math.random,
+  sync = null,
 }: AppProps) {
   const store = useMemo(() => storeProp ?? new HistoryStore(), [storeProp]);
   const prefsStore = useMemo(() => prefsProp ?? new PreferencesStore(), [prefsProp]);
@@ -62,6 +68,31 @@ export function App({
   });
   const [prefs, setPrefs] = useState<Prefs>(() => prefsStore.get(DEFAULT_PREFS));
   const [screen, setScreen] = useState<Screen>({ name: 'list' });
+  const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(() => sync?.status ?? null);
+  const [syncKey, setSyncKey] = useState(() => sync?.key ?? '');
+
+  const runSync = useCallback(() => {
+    if (!sync) return;
+    void sync.sync().then(setSessions);
+  }, [sync]);
+
+  useEffect(() => {
+    if (!sync) return;
+    // Opening a pairing link (#sync=<key>) joins that history, then the key leaves the URL.
+    const key = parseSyncInput(window.location.hash);
+    if (key) {
+      sync.setKey(key);
+      setSyncKey(sync.key);
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    const unsubscribe = sync.subscribe(setSyncStatus);
+    runSync();
+    window.addEventListener('online', runSync);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('online', runSync);
+    };
+  }, [sync, runSync]);
 
   useEffect(() => {
     prefsStore.set(prefs);
@@ -118,6 +149,8 @@ export function App({
       charStats: computeCharStats(events),
     };
     persist(() => store.add(record), (prev) => [...prev, record]);
+    sync?.enqueue(record.id);
+    runSync();
     setScreen({ name: 'summary', sessionId: record.id });
   };
 
@@ -131,8 +164,17 @@ export function App({
     URL.revokeObjectURL(url);
   };
 
-  const clearHistory = () => {
-    if (!window.confirm('Apagar todo o histórico? Esta ação não pode ser desfeita.')) return;
+  const clearHistory = async () => {
+    const where = sync ? ' em todos os aparelhos sincronizados' : '';
+    if (!window.confirm(`Apagar todo o histórico${where}? Esta ação não pode ser desfeita.`)) return;
+    if (sync) {
+      try {
+        await sync.clearRemote();
+      } catch {
+        setNotice({ kind: 'error', text: 'Não foi possível apagar a cópia sincronizada. Nada foi apagado.' });
+        return;
+      }
+    }
     store.clear();
     setSessions([]);
   };
@@ -165,12 +207,14 @@ export function App({
         onRepeat={() => start(challenge.id)}
         onList={() => setScreen({ name: 'list' })}
         onStart={start}
-        onChangeSource={(inputSource) =>
+        onChangeSource={(inputSource) => {
           persist(
             () => store.update(session.id, { inputSource }),
             (prev) => prev.map((s) => (s.id === session.id ? { ...s, inputSource } : s)),
-          )
-        }
+          );
+          sync?.enqueue(session.id);
+          runSync();
+        }}
       />
     );
   } else if (screen.name === 'history') {
@@ -180,7 +224,22 @@ export function App({
         challenges={challenges}
         defaultLayoutId={prefs.physicalLayoutId}
         onExport={exportHistory}
-        onClear={clearHistory}
+        onClear={() => void clearHistory()}
+        syncPanel={
+          sync && syncStatus ? (
+            <SyncPanel
+              syncKey={syncKey}
+              status={syncStatus}
+              baseUrl={window.location.href}
+              onSyncNow={runSync}
+              onUseKey={(key) => {
+                sync.setKey(key);
+                setSyncKey(sync.key);
+                runSync();
+              }}
+            />
+          ) : null
+        }
       />
     );
   } else {
@@ -202,14 +261,20 @@ export function App({
           <button type="button" className="btn btn--ghost" aria-current={screen.name === 'history' ? 'page' : undefined} onClick={() => setScreen({ name: 'history' })}>
             Histórico
           </button>
+          {syncStatus && (
+            <span className={`sync-badge${syncStatus.state === 'error' ? ' sync-badge--error' : ''}`} title={syncStatusText(syncStatus)}>
+              <span aria-hidden="true">{syncStatus.state === 'error' ? '⚠' : syncStatus.state === 'syncing' ? '⟳' : '☁'}</span>
+              <span className="sr-only">{syncStatusText(syncStatus)}</span>
+            </span>
+          )}
           <label className="select">
             <span className="sr-only">Layout do teclado físico</span>
             <select
               value={prefs.physicalLayoutId}
               onChange={(e) => setPrefs({ ...prefs, physicalLayoutId: e.target.value as Prefs['physicalLayoutId'] })}
             >
-              <option value="us-ansi">US</option>
               <option value="abnt2">ABNT2</option>
+              <option value="us-ansi">US</option>
             </select>
           </label>
           <button

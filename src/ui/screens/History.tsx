@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { mergeCharStats } from '../../domain/metrics';
 import { problemChars } from '../../domain/heatmap';
 import { findLayout, LAYOUTS } from '../../domain/layouts';
@@ -13,9 +13,10 @@ interface Props {
   defaultLayoutId: string;
   onExport: () => void;
   onClear: () => void;
+  syncPanel?: ReactNode;
 }
 
-export function History({ sessions, challenges, defaultLayoutId, onExport, onClear }: Props) {
+export function History({ sessions, challenges, defaultLayoutId, onExport, onClear, syncPanel }: Props) {
   const [source, setSource] = useState<InputSource | 'all'>('all');
   const [layoutId, setLayoutId] = useState(defaultLayoutId);
   const filtered = useMemo(
@@ -34,6 +35,7 @@ export function History({ sessions, challenges, defaultLayoutId, onExport, onCle
           <h2>Nenhuma sessão ainda</h2>
           <p className="muted">Complete um desafio para começar a acompanhar sua evolução.</p>
         </div>
+        {syncPanel}
       </main>
     );
   }
@@ -121,6 +123,8 @@ export function History({ sessions, challenges, defaultLayoutId, onExport, onCle
           </table>
         </div>
       </section>
+
+      {syncPanel}
 
       <div className="actions">
         <button type="button" className="btn" onClick={onExport}>

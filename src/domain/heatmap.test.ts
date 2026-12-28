@@ -47,9 +47,9 @@ describe('layouts', () => {
     }
   });
 
-  it('findLayout falls back to US', () => {
-    expect(findLayout('abnt2')).toBe(ABNT2);
-    expect(findLayout('nope')).toBe(US_ANSI);
+  it('findLayout falls back to ABNT2 (the default)', () => {
+    expect(findLayout('us-ansi')).toBe(US_ANSI);
+    expect(findLayout('nope')).toBe(ABNT2);
   });
 });
 
