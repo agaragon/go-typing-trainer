@@ -3,8 +3,9 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 
-/** Files never precached: the service worker itself and the 17 MB evaluator (cached on first use). */
+/** Files never precached: the service worker itself and the evaluators (17 MB Go, 5 MB TLA+; cached on first use). */
 const SKIP = new Set(['sw.js', 'wasm/goeval.wasm']);
+const SKIP_DIRS = ['tla/'];
 
 function listFiles(dir: string, root = dir): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -16,7 +17,7 @@ function listFiles(dir: string, root = dir): string[] {
 /** Lists the files to precache and a version that changes whenever any of them changes. */
 export function precacheManifest(outDir: string): { version: string; files: string[] } {
   const files = listFiles(outDir)
-    .filter((f) => !SKIP.has(f) && !f.endsWith('.map'))
+    .filter((f) => !SKIP.has(f) && !SKIP_DIRS.some((d) => f.startsWith(d)) && !f.endsWith('.map'))
     .sort();
   const hash = createHash('sha256');
   // The worker's own code counts too: changing the caching rules starts a fresh cache.

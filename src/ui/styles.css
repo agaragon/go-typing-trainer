@@ -160,7 +160,7 @@ h3 { font-size: 1.05rem; }
 .prompt { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; flex-shrink: 0; }
 .prompt summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; }
 .prompt__title { font-weight: 600; }
-.prompt__text { margin: 8px 0 4px; max-height: 28vh; overflow-y: auto; }
+.prompt__text { margin: 8px 0 4px; max-height: 28vh; overflow-y: auto; white-space: pre-line; }
 .prompt__notice { margin: 0 0 4px; }
 .editor { flex: 1; min-height: 120px; display: flex; }
 .editor__input {
@@ -257,7 +257,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bord
 .evaluation--passed { border-color: var(--up); }
 .evaluation--failed { border-color: var(--down); }
 .evaluation__list { margin: 0; padding-left: 20px; }
-.evaluation__list li { overflow-wrap: anywhere; }
+.evaluation__list li { overflow-wrap: anywhere; white-space: pre-line; }
 .evaluation__code pre {
   margin: 8px 0 0; padding: 8px 0; overflow-x: auto; border-radius: 6px;
   background: var(--bg); border: 1px solid var(--border); font-size: 0.85rem; line-height: 1.45; tab-size: 4;

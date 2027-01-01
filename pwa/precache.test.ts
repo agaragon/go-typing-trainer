@@ -15,11 +15,13 @@ function fakeDist() {
   writeFileSync(join(dir, 'assets', 'index-abc.js.map'), '{}');
   writeFileSync(join(dir, 'wasm', 'goeval.wasm'), 'big');
   writeFileSync(join(dir, 'wasm', 'eval-worker.js'), 'w');
+  mkdirSync(join(dir, 'tla'));
+  writeFileSync(join(dir, 'tla', 'tree-sitter-tlaplus.wasm'), 'big');
   return dir;
 }
 
 describe('precache', () => {
-  it('lists the app shell but not the service worker, maps or the evaluator', () => {
+  it('lists the app shell but not the service worker, maps or the evaluators', () => {
     const dir = fakeDist();
     const m = precacheManifest(dir);
     expect(m.files).toEqual(['assets/index-abc.js', 'index.html', 'wasm/eval-worker.js']);

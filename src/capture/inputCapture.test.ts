@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { InputEvent } from '../domain/types';
-import { classifySource, dominantSource, InputCapture, isIdentifiedKey, isNoopDelete, type CaptureEnvironment } from './inputCapture';
+import { classifySource, dominantSource, indentText, InputCapture, isIdentifiedKey, isNoopDelete, type CaptureEnvironment } from './inputCapture';
 import { pressDelete, typeInto } from '../test/simulate';
 
 const desktop: CaptureEnvironment = { coarsePointer: false, virtualKeyboardOpen: false };
@@ -150,6 +150,25 @@ describe('InputCapture — virtual keyboard', () => {
     capture.insertTab();
     expect(el.value).toBe('a\tb');
     expect(events.at(-1)).toMatchObject({ kind: 'insert', text: '\t', pos: 1 });
+    detach();
+  });
+});
+
+describe('indentation with spaces (TLA+)', () => {
+  it('indentText pads to the next multiple of the tab size', () => {
+    expect(indentText('abc', 3, null)).toBe('\t');
+    expect(indentText('', 0, 2)).toBe('  ');
+    expect(indentText('x\nabc', 5, 2)).toBe(' ');
+    expect(indentText('x\nab', 4, 2)).toBe('  ');
+  });
+
+  it('Tab inserts spaces when configured', () => {
+    const { el, events, capture, detach } = setup(phone);
+    capture.setIndentSpaces(2);
+    typeInto(el, 'abc', 'Unidentified');
+    capture.insertTab();
+    expect(el.value).toBe('abc ');
+    expect(events.at(-1)).toMatchObject({ kind: 'insert', text: ' ', pos: 3 });
     detach();
   });
 });

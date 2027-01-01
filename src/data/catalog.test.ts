@@ -5,7 +5,7 @@ describe('catalog', () => {
   it('ships at least 10 Go challenges', () => {
     const go = CATALOG.challenges.filter((c) => c.languageId === 'go');
     expect(go.length).toBeGreaterThanOrEqual(10);
-    expect(CATALOG.languages.map((l) => l.id)).toEqual(['go', 'rust']);
+    expect(CATALOG.languages.map((l) => l.id)).toEqual(['go', 'rust', 'tla']);
   });
 
   it('ships at least 10 Rust challenges that exercise Rust symbols', () => {
@@ -14,6 +14,15 @@ describe('catalog', () => {
     expect(new Set(rust.map((c) => c.difficulty))).toEqual(new Set(['easy', 'medium', 'hard']));
     const text = rust.map((c) => c.prompt + c.symbols.join('')).join('');
     for (const s of ['::', '->', '=>', '&mut', "'a", '|', '?', '#[', '<T>']) expect(text).toContain(s);
+  });
+
+  it('ships at least 10 TLA+ challenges, each with checks', () => {
+    const tla = CATALOG.challenges.filter((c) => c.languageId === 'tla');
+    expect(tla.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(tla.map((c) => c.difficulty))).toEqual(new Set(['easy', 'medium', 'hard']));
+    for (const c of tla) expect(c.evaluation?.tests).toMatch(/^(INIT|INVARIANT|REACHABLE|STEP)/m);
+    const text = tla.map((c) => c.prompt + c.symbols.join('')).join('');
+    for (const s of ['/\\', '\\/', '==', "'", '\\in', '\\E', '\\A', '|->', '<<', '>>', 'EXCEPT', 'UNCHANGED', 'CHOOSE']) expect(text).toContain(s);
   });
 
   it('exercises the key Go symbols across the set', () => {
@@ -32,6 +41,7 @@ describe('catalog', () => {
     const c = { id: 'dup', title: 't', prompt: 'p', difficulty: 'easy', symbols: [] };
     expect(() => loadCatalog([lang], { go: { challenges: [c, c], tests: {} } })).toThrow(/Duplicate/);
     expect(() => parseChallenge({ ...c, requirements: { funcs: { F: 1 } } }, 'go')).toThrow();
+    expect(() => parseChallenge({ ...c, requirements: { vars: 'x' } }, 'tla')).toThrow();
   });
 
   it('supports adding a second language purely with data', () => {
@@ -53,7 +63,7 @@ describe('catalog', () => {
 
   it('gives every challenge tests and requirements', () => {
     for (const c of CATALOG.challenges) {
-      const marker = c.languageId === 'go' ? 'func checkSolution() []string' : 'mod checks {';
+      const marker = { go: 'func checkSolution() []string', rust: 'mod checks {', tla: 'INVARIANT ' }[c.languageId]!;
       expect(c.evaluation?.tests, c.id).toContain(marker);
       expect(c.evaluation?.requirements, c.id).toBeDefined();
     }

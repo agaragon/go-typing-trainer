@@ -34,6 +34,8 @@ export interface Language {
   /** Characters worth training in this language (used for suggestions). */
   focusSymbols: string[];
   tabSize: number;
+  /** Tab inserts spaces (to the next multiple of tabSize) instead of "\t". */
+  indentWithSpaces?: boolean;
 }
 
 /** Static requirements checked without running the code (see go-eval/check). */
@@ -43,9 +45,14 @@ export interface Requirements {
   /**
    * Constructs that must appear. Go (checked on the AST): go, defer, select, chan-recv,
    * chan-send, range, generics, closure. Rust (checked on the text, without comments
-   * and strings): tokens such as "match", "?", "'a", "thread::spawn".
+   * and strings): tokens such as "match", "?", "'a", "thread::spawn". TLA+ (same, without
+   * \\* and (* *) comments): EXCEPT, UNCHANGED, \\E, \\A, CHOOSE…
    */
   uses?: string[];
+  /** TLA+: definitions that must exist (default Init and Next). */
+  defs?: string[];
+  /** TLA+: the exact set of VARIABLES the checks refer to. */
+  vars?: string[];
 }
 
 export interface EvaluationSpec {

@@ -2,6 +2,7 @@ import type { Challenge, Difficulty, Language, Requirements } from '../domain/ty
 import languagesJson from './languages.json';
 import goChallenges from './challenges/go.json';
 import rustChallenges from './challenges/rust.json';
+import tlaChallenges from './challenges/tla.json';
 
 /**
  * Challenge catalogue. Challenges are plain data: one JSON file per language,
@@ -17,10 +18,12 @@ export interface LanguageFiles {
 /** Vite turns this into a map of path → file content at build time. */
 const goTestFiles = import.meta.glob<string>('./challenges/go-tests/*.go', { query: '?raw', import: 'default', eager: true });
 const rustTestFiles = import.meta.glob<string>('./challenges/rust-tests/*.rs', { query: '?raw', import: 'default', eager: true });
+const tlaTestFiles = import.meta.glob<string>('./challenges/tla-tests/*.cfg', { query: '?raw', import: 'default', eager: true });
 
 const CHALLENGE_FILES: Record<string, LanguageFiles> = {
   go: { challenges: goChallenges, tests: byBasename(goTestFiles) },
   rust: { challenges: rustChallenges, tests: byBasename(rustTestFiles) },
+  tla: { challenges: tlaChallenges, tests: byBasename(tlaTestFiles) },
 };
 
 export function byBasename(files: Record<string, string>): Record<string, string> {
@@ -40,8 +43,8 @@ function isRequirements(x: unknown): x is Requirements {
   if (!x || typeof x !== 'object') return false;
   const r = x as Requirements;
   const funcsOk = r.funcs === undefined || (typeof r.funcs === 'object' && Object.values(r.funcs).every((v) => typeof v === 'string'));
-  const usesOk = r.uses === undefined || (Array.isArray(r.uses) && r.uses.every((u) => typeof u === 'string'));
-  return funcsOk && usesOk;
+  const strings = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((u) => typeof u === 'string'));
+  return funcsOk && strings(r.uses) && strings(r.defs) && strings(r.vars);
 }
 
 export function parseChallenge(raw: unknown, languageId: string, tests?: string): Challenge {

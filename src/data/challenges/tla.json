@@ -1,0 +1,308 @@
+[
+  {
+    "id": "tla-counter",
+    "title": "Contador circular",
+    "difficulty": "easy",
+    "prompt": "Declare VARIABLE x. O contador começa em 0 e, a cada passo, soma 1; depois de 3, volta para 0.\n\nDefina Init e Next. Dica: x' = IF x = 3 THEN 0 ELSE x + 1.",
+    "symbols": [
+      "'",
+      "=",
+      "==",
+      "IF"
+    ],
+    "requirements": {
+      "vars": [
+        "x"
+      ],
+      "uses": [
+        "'"
+      ]
+    }
+  },
+  {
+    "id": "tla-traffic-light",
+    "title": "Semáforo",
+    "difficulty": "easy",
+    "prompt": "Declare VARIABLE cor, com os valores \"verde\", \"amarelo\" e \"vermelho\". O semáforo começa vermelho e segue a ordem vermelho → verde → amarelo → vermelho.\n\nDefina Init e Next como uma disjunção (\\/) de passos, um por cor.",
+    "symbols": [
+      "\\/",
+      "/\\",
+      "'",
+      "\""
+    ],
+    "requirements": {
+      "vars": [
+        "cor"
+      ],
+      "uses": [
+        "\\/"
+      ]
+    }
+  },
+  {
+    "id": "tla-album",
+    "title": "Álbum de figurinhas",
+    "difficulty": "easy",
+    "prompt": "Declare VARIABLE album, o conjunto de figurinhas já coladas, e defina Figurinhas == {1, 2, 3}. O álbum começa vazio ({}). A cada passo, cola uma figurinha que ainda não está nele (\\E f \\in Figurinhas \\ album : ... e \\cup).\n\nQuando o álbum estiver completo, o sistema fica parado: defina esse passo com UNCHANGED album, senão a verificação acusa deadlock.",
+    "symbols": [
+      "\\E",
+      "\\in",
+      "\\",
+      "\\cup",
+      "{",
+      "}",
+      "UNCHANGED"
+    ],
+    "requirements": {
+      "vars": [
+        "album"
+      ],
+      "uses": [
+        "\\E",
+        "\\cup",
+        "UNCHANGED"
+      ]
+    }
+  },
+  {
+    "id": "tla-clock",
+    "title": "Relógio com tupla",
+    "difficulty": "easy",
+    "prompt": "Num planeta pequeno, o dia tem 3 horas (0 a 2) e cada hora tem 2 minutos (0 e 1). Declare VARIABLE relogio, uma tupla <<hora, minuto>> que começa em <<0, 0>>.\n\nA cada passo, o relógio avança um minuto. Depois do minuto 1, vai para o minuto 0 da próxima hora, e depois da hora 2 volta para a hora 0 (use %). Acesse os campos com relogio[1] e relogio[2], e use LET ... IN para dar nome a eles.",
+    "symbols": [
+      "<<",
+      ">>",
+      "[",
+      "]",
+      "%",
+      "LET",
+      "IN"
+    ],
+    "requirements": {
+      "vars": [
+        "relogio"
+      ],
+      "uses": [
+        "<<",
+        ">>",
+        "%"
+      ]
+    }
+  },
+  {
+    "id": "tla-door",
+    "title": "Porta com fechadura",
+    "difficulty": "medium",
+    "prompt": "Declare VARIABLE porta, um registro [aberta |-> ..., trancada |-> ...] de booleanos que começa fechado e destrancado. Defina quatro ações com EXCEPT, por exemplo porta' = [porta EXCEPT !.aberta = TRUE]:\n\n- Abre: só se estiver fechada e destrancada;\n- Fecha: só se estiver aberta;\n- Tranca: só se estiver fechada e destrancada;\n- Destranca: só se estiver trancada.\n\nA porta nunca pode ficar aberta e trancada ao mesmo tempo.",
+    "symbols": [
+      "|->",
+      "EXCEPT",
+      "!",
+      ".",
+      "~",
+      "[",
+      "]",
+      "/\\"
+    ],
+    "requirements": {
+      "vars": [
+        "porta"
+      ],
+      "uses": [
+        "|->",
+        "EXCEPT",
+        "~"
+      ]
+    }
+  },
+  {
+    "id": "tla-jugs",
+    "title": "Jarras de 3 e 5 litros",
+    "difficulty": "medium",
+    "prompt": "Você tem uma jarra de 3 litros e outra de 5, e uma torneira. Declare VARIABLES pequena, grande (litros em cada jarra), ambas começando em 0.\n\nOs passos são: encher uma jarra, esvaziar uma jarra, ou despejar uma na outra até a de origem esvaziar ou a de destino encher. Defina Min(a, b) e use LET v == ... IN nos despejos.\n\nA verificação procura um estado com exatamente 4 litros na jarra grande: se a sua especificação estiver certa, ele é alcançável.",
+    "symbols": [
+      "'",
+      "==",
+      "/\\",
+      "\\/",
+      "LET",
+      "IN",
+      "(",
+      ")",
+      "-"
+    ],
+    "requirements": {
+      "vars": [
+        "pequena",
+        "grande"
+      ],
+      "uses": [
+        "LET"
+      ]
+    }
+  },
+  {
+    "id": "tla-bank",
+    "title": "Transferência bancária",
+    "difficulty": "medium",
+    "prompt": "Declare VARIABLES alice, bob, os saldos das duas contas, ambos começando em 5. Um passo transfere um valor v de uma conta para a outra, escolhido com \\E v \\in 1..saldo, para nunca deixar saldo negativo.\n\nAs verificações conferem que o dinheiro total nunca muda e que Alice consegue ficar com tudo.",
+    "symbols": [
+      "\\E",
+      "\\in",
+      "..",
+      ":",
+      "/\\",
+      "'",
+      "-",
+      "+"
+    ],
+    "requirements": {
+      "vars": [
+        "alice",
+        "bob"
+      ],
+      "uses": [
+        "\\E",
+        ".."
+      ]
+    }
+  },
+  {
+    "id": "tla-queue",
+    "title": "Fila de mensagens",
+    "difficulty": "medium",
+    "prompt": "Um produtor envia as mensagens 1, 2 e 3, nessa ordem, por uma fila que guarda no máximo 2 mensagens, e um consumidor as recebe. Use EXTENDS Naturals, Sequences e declare VARIABLES fila, proxima: fila começa vazia (<<>>) e proxima é a próxima mensagem a enviar, começando em 1.\n\n- Envia: se a fila tem menos de 2 mensagens e ainda há mensagens, faz Append e avança proxima;\n- Recebe: se a fila não está vazia, remove a primeira com Tail;\n- Fim: quando tudo foi enviado e recebido, nada muda (UNCHANGED <<fila, proxima>>).",
+    "symbols": [
+      "<<",
+      ">>",
+      "Append",
+      "Tail",
+      "Len",
+      "/=",
+      "UNCHANGED"
+    ],
+    "requirements": {
+      "vars": [
+        "fila",
+        "proxima"
+      ],
+      "uses": [
+        "Tail",
+        "Len",
+        "UNCHANGED"
+      ]
+    }
+  },
+  {
+    "id": "tla-mutex",
+    "title": "Exclusão mútua",
+    "difficulty": "medium",
+    "prompt": "Dois processos, Procs == {1, 2}, disputam uma seção crítica. Declare VARIABLE pc, uma função de processo para estado, que começa com [p \\in Procs |-> \"ocioso\"].\n\nCada processo vai de \"ocioso\" para \"esperando\" (Pede(p)), de \"esperando\" para \"critico\" (Entra(p), só se nenhum processo estiver em \"critico\", com \\A q \\in Procs) e de volta para \"ocioso\" (Sai(p)). Atualize com [pc EXCEPT ![p] = ...].\n\nDefina Next == \\E p \\in Procs : Pede(p) \\/ Entra(p) \\/ Sai(p).",
+    "symbols": [
+      "\\A",
+      "\\E",
+      "|->",
+      "EXCEPT",
+      "![",
+      "]",
+      "/=",
+      "\""
+    ],
+    "requirements": {
+      "vars": [
+        "pc"
+      ],
+      "uses": [
+        "|->",
+        "EXCEPT",
+        "\\A",
+        "\\E"
+      ]
+    }
+  },
+  {
+    "id": "tla-auction",
+    "title": "Leilão com CHOOSE",
+    "difficulty": "medium",
+    "prompt": "Num leilão, cada valor de Valores == {10, 20, 30} pode ser ofertado uma vez, em qualquer ordem. Declare VARIABLES lances, vencedor: lances é o conjunto de valores já ofertados (começa {}) e vencedor é o maior lance até agora (começa 0).\n\nDefina Maior(S) == CHOOSE x \\in S : \\A y \\in S : x >= y e use-o para atualizar vencedor a cada lance. Quando todos os valores forem ofertados, o leilão termina e nada muda.",
+    "symbols": [
+      "CHOOSE",
+      "\\A",
+      "\\E",
+      ":",
+      ">=",
+      "\\cup",
+      "UNCHANGED"
+    ],
+    "requirements": {
+      "vars": [
+        "lances",
+        "vencedor"
+      ],
+      "uses": [
+        "CHOOSE",
+        "\\A"
+      ]
+    }
+  },
+  {
+    "id": "tla-two-phase",
+    "title": "Commit em duas fases",
+    "difficulty": "hard",
+    "prompt": "Um coordenador tm e dois participantes, RMs == {1, 2}, decidem juntos se uma transação é confirmada. Declare VARIABLES rm, tm: rm é uma função de participante para estado e começa com todos em \"trabalhando\"; tm começa em \"iniciado\".\n\n- Prepara(r): com tm = \"iniciado\", um participante que está trabalhando fica \"preparado\";\n- Desiste(r): um participante que está trabalhando fica \"abortado\";\n- Confirma: o coordenador confirma só se todos estiverem preparados;\n- Aborta: o coordenador aborta a qualquer momento enquanto está \"iniciado\";\n- RMConfirma(r) e RMAborta(r): cada participante segue a decisão do coordenador;\n- Terminou: quando todos decidiram, nada muda.\n\nNunca pode haver um participante confirmado e outro abortado.",
+    "symbols": [
+      "\\A",
+      "\\E",
+      "EXCEPT",
+      "![",
+      "|->",
+      "UNCHANGED",
+      "<<",
+      ">>",
+      "/\\",
+      "\\/"
+    ],
+    "requirements": {
+      "vars": [
+        "rm",
+        "tm"
+      ],
+      "uses": [
+        "EXCEPT",
+        "UNCHANGED",
+        "\\A",
+        "\\E"
+      ]
+    }
+  },
+  {
+    "id": "tla-peterson",
+    "title": "Algoritmo de Peterson",
+    "difficulty": "hard",
+    "prompt": "Especifique o algoritmo de Peterson para dois processos, Procs == {0, 1}, com Outro(p) == 1 - p. Use EXTENDS Integers e declare VARIABLES flag, turn, pc: flag começa toda FALSE, turn começa em 0 e pc começa com todos em \"ocioso\".\n\nCada processo p passa por quatro passos:\n\n- Quer(p): em \"ocioso\", faz flag[p] virar TRUE e vai para \"cede\";\n- Cede(p): em \"cede\", faz turn' = Outro(p) e vai para \"espera\";\n- Entra(p): em \"espera\", entra em \"critico\" se ~flag[Outro(p)] \\/ turn = p;\n- Sai(p): em \"critico\", faz flag[p] virar FALSE e volta para \"ocioso\".\n\nEm cada passo, as variáveis que não mudam vão no UNCHANGED.",
+    "symbols": [
+      "EXCEPT",
+      "![",
+      "]",
+      "~",
+      "\\/",
+      "/\\",
+      "UNCHANGED",
+      "<<",
+      ">>",
+      "\\E"
+    ],
+    "requirements": {
+      "vars": [
+        "flag",
+        "turn",
+        "pc"
+      ],
+      "uses": [
+        "EXCEPT",
+        "UNCHANGED",
+        "~"
+      ]
+    }
+  }
+]

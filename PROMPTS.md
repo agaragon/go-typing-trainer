@@ -34,3 +34,8 @@ Depois da entrega inicial, o projeto continuou com estes pedidos (em ordem):
 6. "Você consegue tornar o app um PWA?" (instalável em Android/iOS/desktop e offline desde a primeira visita)
 7. "Existe alguma maneira de fazer desafios semelhantes mas em Rust?" e "Faça como você sugeriu."
    (14 desafios em Rust, avaliados pelo Rust Playground oficial)
+8. "O rust deve ter um lexer e um parser igual a golang, certo? O lexer e o parser tão
+   complexos/pesados?" (só análise, sem mudanças)
+9. "Você pode adicionar TLA+? O quão complexo seria?" e "pode dar início a implementação"
+   (12 desafios em TLA+, avaliados no navegador com o interpretador do Spectacle: exploração de
+   todos os estados, invariantes, passos e contraexemplos)

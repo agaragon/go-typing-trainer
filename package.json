@@ -8,13 +8,18 @@
     "dev:host": "vite --host",
     "build": "tsc -p tsconfig.json && vite build",
     "build:wasm": "sh go-eval/build.sh",
+    "build:tla": "node tla-eval/bundle.mjs",
     "test:go": "cd go-eval && go run ./tools/genstdlib && go test ./...",
     "preview": "vite preview --host",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.json",
-    "test:rust": "vitest run --config rust-eval/vitest.config.ts"
+    "test:rust": "vitest run --config rust-eval/vitest.config.ts",
+    "predev": "npm run build:tla --silent",
+    "prebuild": "npm run build:tla --silent",
+    "pretest": "npm run build:tla --silent",
+    "precoverage": "npm run build:tla --silent"
   },
   "dependencies": {
     "convex": "^1.52.0",

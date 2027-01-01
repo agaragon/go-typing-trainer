@@ -16,7 +16,7 @@ export interface TypingSession {
  * Glue between the capture layer and React. The timer starts at the first
  * input event, not when the challenge opens: reading the prompt is not typing.
  */
-export function useTypingSession(now: () => number = () => performance.now()): TypingSession {
+export function useTypingSession(now: () => number = () => performance.now(), indentSpaces: number | null = null): TypingSession {
   const [events, setEvents] = useState<InputEvent[]>([]);
   const captureRef = useRef<InputCapture | null>(null);
   const [el, setEl] = useState<HTMLTextAreaElement | null>(null);
@@ -30,6 +30,8 @@ export function useTypingSession(now: () => number = () => performance.now()): T
       onEvent: (ev) => setEvents((prev) => [...prev, ev]),
     });
   }
+
+  captureRef.current.setIndentSpaces(indentSpaces);
 
   // Attaching in an effect (not in the ref callback) keeps listeners correct
   // across StrictMode's mount → unmount → mount cycle.

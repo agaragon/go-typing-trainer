@@ -3,9 +3,9 @@
 // - Install: precaches the app shell (index, hashed JS/CSS, icons, manifest), so
 //   the installed app opens offline right after the first visit. The list and
 //   the cache version are injected at build time (vite.config.ts → pwaPrecache).
-// - Navigations and wasm/ (no content hash in the file names): network first,
-//   cache as fallback. The 17 MB evaluator is not precached: it is cached the
-//   first time a challenge is opened.
+// - Navigations, wasm/ and tla/ (no content hash in the file names): network
+//   first, cache as fallback. The evaluators (17 MB Go, 5 MB TLA+) are not
+//   precached: they are cached the first time a challenge is opened.
 // - Everything else from this origin: cache first (hashed, immutable files).
 const PRECACHE = self.__PRECACHE__ || { version: 'dev', files: [] };
 const CACHE = `go-typing-${PRECACHE.version}`;
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(req, () => caches.match(self.registration.scope, MATCH)));
     return;
   }
-  if (url.pathname.includes('/wasm/')) {
+  if (url.pathname.includes('/wasm/') || url.pathname.includes('/tla/')) {
     event.respondWith(networkFirst(req, () => Response.error()));
     return;
   }

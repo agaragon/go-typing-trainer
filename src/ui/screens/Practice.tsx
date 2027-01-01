@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function Practice({ challenge, language, notice, onFinish, onBack, now }: Props) {
-  const session = useTypingSession(now);
+  const session = useTypingSession(now, language.indentWithSpaces ? language.tabSize : null);
   const touch = useIsTouch();
   const [showStats, setShowStats] = useState(true);
   const [, setTick] = useState(0);
@@ -118,7 +118,7 @@ export function Practice({ challenge, language, notice, onFinish, onBack, now }:
         </div>
       </div>
       <p id="practice-help" className="help muted">
-        <kbd>Ctrl/⌘+Enter</kbd> finaliza · <kbd>Alt+R</kbd> reinicia · <kbd>Tab</kbd> insere tabulação ·{' '}
+        <kbd>Ctrl/⌘+Enter</kbd> finaliza · <kbd>Alt+R</kbd> reinicia · <kbd>Tab</kbd> {language.indentWithSpaces ? `insere ${language.tabSize} espaços` : 'insere tabulação'} ·{' '}
         <kbd>Esc</kbd> e depois <kbd>Tab</kbd> sai do campo · colar está desativado
       </p>
     </main>

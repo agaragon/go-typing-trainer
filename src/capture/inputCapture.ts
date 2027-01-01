@@ -73,6 +73,13 @@ export function browserEnvironment(): CaptureEnvironment {
   return { coarsePointer, virtualKeyboardOpen };
 }
 
+/** What Tab inserts at `caret`: "\t", or spaces up to the next multiple of `spaces`. */
+export function indentText(value: string, caret: number, spaces: number | null): string {
+  if (spaces === null) return '\t';
+  const column = caret - (value.lastIndexOf('\n', caret - 1) + 1);
+  return ' '.repeat(spaces - (column % spaces));
+}
+
 export class InputCapture {
   private el: HTMLTextAreaElement | null = null;
   private lastValue = '';
@@ -80,6 +87,8 @@ export class InputCapture {
   private hint: KeyHint | null = null;
   /** After Esc, the next Tab leaves the field instead of inserting "\t". */
   private releaseTab = false;
+  /** null: Tab inserts "\t". A number: spaces up to the next multiple of it (TLA+, where alignment is syntax). */
+  private indentSpaces: number | null = null;
   private readonly now: () => number;
   private readonly env: () => CaptureEnvironment;
 
@@ -112,6 +121,10 @@ export class InputCapture {
     this.pending = null;
   }
 
+  setIndentSpaces(spaces: number | null): void {
+    this.indentSpaces = spaces;
+  }
+
   /** Inserts a tab at the caret (keyboard Tab, or the on-screen Tab button on phones). */
   insertTab(source?: InputSource): void {
     const el = this.el;
@@ -119,7 +132,7 @@ export class InputCapture {
     const start = el.selectionStart;
     const end = el.selectionEnd;
     const before = el.value;
-    el.setRangeText('\t', start, end, 'end');
+    el.setRangeText(indentText(before, start, this.indentSpaces), start, end, 'end');
     this.emitChange(before, el.value, 'insertText', source ?? this.currentSource(), start);
     this.lastValue = el.value;
   }

@@ -1,11 +1,12 @@
-# Go Typing — treino de digitação de código Go e Rust
+# Go Typing — treino de digitação de código Go, Rust e TLA+
 
 Aplicação React + TypeScript para treinar a movimentação dos dedos, a precisão
-e a velocidade digitando código Go e Rust. O usuário escolhe um desafio, escreve a solução numa área de
+e a velocidade digitando código Go, Rust e especificações TLA+. O usuário escolhe um desafio, escreve a solução numa área de
 texto e, ao final, vê métricas da sessão, um **mapa de calor do teclado** e se a solução está
 **correta**. Em Go, o código é verificado com o type checker oficial e testado num interpretador,
 tudo dentro do navegador. Em Rust, ele é compilado e testado pelo
-[Rust Playground](https://play.rust-lang.org) oficial. Funciona com teclado físico (desktop) e com teclado virtual (celular), e
+[Rust Playground](https://play.rust-lang.org) oficial. Em TLA+, a especificação é analisada e todos os
+estados alcançáveis são explorados no navegador, conferindo invariantes, passos permitidos e deadlock. Funciona com teclado físico (desktop) e com teclado virtual (celular), e
 guarda o histórico no navegador (com sincronização opcional entre aparelhos).
 
 **Demo:** https://agaragon.github.io/go-typing-trainer/ (publicada pelo GitHub Actions a cada push em `main`)
@@ -40,7 +41,9 @@ npm ci
 npm run build:wasm   # gera public/wasm/goeval.wasm (uma vez, e após mudar go-eval/)
 ```
 
-Sem o `build:wasm`, o app funciona normalmente e a avaliação aparece como "indisponível".
+Sem o `build:wasm`, o app funciona normalmente e a avaliação de Go aparece como "indisponível". O
+avaliador TLA+ não precisa de toolchain: `npm run build:tla` monta `public/tla/spectacle.js` e roda
+sozinho antes de `dev`, `build`, `test` e `coverage`.
 
 ```bash
 npm run dev          # http://localhost:5173
@@ -56,6 +59,7 @@ npm run dev          # http://localhost:5173
 | `npm run build:wasm` | compila o avaliador Go para WebAssembly em `public/wasm/` |
 | `npm run test:go` | testes do avaliador e de todos os desafios contra as soluções de referência |
 | `npm run test:rust` | todos os desafios Rust contra as soluções de referência, com o `rustc` local |
+| `npm run build:tla` | monta o interpretador TLA+ (`public/tla/spectacle.js`) a partir de `tla-eval/vendor/` |
 | `npm run build` | build de produção em `dist/` |
 | `npm run preview` | serve o build (também na rede local) |
 | `npx convex dev` | (opcional) publica as funções em `convex/` num deployment de desenvolvimento e grava `VITE_CONVEX_URL` em `.env.local` |
@@ -245,6 +249,59 @@ o veredito esperado: `ok_` (aprovado), `wrong_` (reprovado), `cerr_` (não compi
 (laço infinito cortado em 5 s) e passa a saída pelo mesmo `interpret` do app. A CI falha se um
 desafio aprovar uma solução errada ou reprovar uma correta. Hoje são 43 soluções para 14 desafios.
 
+### TLA+
+
+Em TLA+, a "solução" é uma especificação: o usuário declara as variáveis e escreve `Init` e `Next`.
+Comparar o texto com um gabarito reprovaria especificações corretas escritas de outro jeito. Mas,
+com constantes pequenas, o conjunto de estados alcançáveis é **finito**, então dá para explorar
+todos e conferir propriedades, como faz o TLC. Ao contrário de um programa Go, aqui a pergunta "está
+certo?" tem resposta exata para o modelo do desafio.
+
+O TLC oficial é Java e não roda no navegador. A avaliação usa o interpretador em JavaScript do
+[Spectacle](https://github.com/will62794/spectacle) (MIT), que usa o parser
+[tree-sitter-tlaplus](https://github.com/tlaplus-community/tree-sitter-tlaplus) em WebAssembly. O
+autor testa o interpretador comparando o grafo de estados com o do TLC. Tudo roda num Web Worker, sem
+internet depois do primeiro uso: são cerca de 430 KB comprimidos, baixados quando um desafio TLA+ é
+aberto e guardados pelo service worker.
+
+[`src/evaluation/tla/explore.ts`](src/evaluation/tla/explore.ts):
+
+1. **Sintaxe** (tree-sitter): erro com linha e coluna; se o módulo inteiro não analisa, aponta a
+   definição onde o erro começa. Falta de `---- MODULE Nome ----` ou de `====` tem mensagem própria.
+2. **Enunciado:** exatamente as `VARIABLES` pedidas (as verificações se referem a elas), as
+   definições exigidas (`Init` e `Next` por padrão), tokens obrigatórios (`EXCEPT`, `\E`,
+   `UNCHANGED`…, procurados no texto sem comentários e strings), só módulos padrão no `EXTENDS` e
+   nenhuma `CONSTANT` (os valores são definidos com `==`, para o modelo ser finito).
+3. **Exploração em largura** de todos os estados alcançáveis, conferindo o arquivo de verificações
+   do desafio ([`tla-tests/<id>.cfg`](src/data/challenges/tla-tests/), num formato parecido com o
+   `.cfg` do TLC):
+   - `INIT Nome` — vale em todo estado inicial;
+   - `INVARIANT Nome` — vale em todo estado alcançável;
+   - `STEP Nome` — vale em todo passo que muda alguma variável (usa `x` e `x'`), para conferir a
+     ordem das transições, e não só os estados;
+   - `REACHABLE Nome` — algum estado alcançável satisfaz a expressão. Isso barra especificações
+     vazias: `Next == FALSE` satisfaz qualquer invariante;
+   - deadlock (estado sem sucessor) reprova, a menos que haja `ALLOW_DEADLOCK`;
+   - `MAX_STATES n` (padrão 2000) e um tempo limite cortam modelos grandes demais ou infinitos.
+
+Vereditos: **Não compila** (sintaxe ou identificador desconhecido, como no SANY), **Não atende ao
+enunciado**, **Reprovado nos testes** com o **contraexemplo** mais curto (a BFS garante) e, num
+`STEP`, o passo proibido marcado, **Erro de execução** (por exemplo, um passo que esquece uma
+variável: a mensagem sugere `UNCHANGED`) e **Tempo esgotado** (mais estados que o limite).
+
+Na digitação, em TLA+ a tecla Tab insere 2 espaços em vez de `\t`, porque o alinhamento das listas
+`/\` e `\/` faz parte da sintaxe.
+
+**Garantia das verificações:** `tla-eval/testdata/<id>/` tem soluções de referência com prefixo
+`ok` (aprovada), `wrong_` (reprovada), `cerr_` (não compila) e `req_` (não atende).
+[`tla-eval/references.test.ts`](tla-eval/references.test.ts) roda todas com o mesmo avaliador do app,
+dentro da suíte normal (`npm test`). Hoje são 60 soluções para 12 desafios, em cerca de 2 s.
+
+**Limitações:** o Spectacle não é o TLC. Ele pode não suportar algum recurso da linguagem, e o
+fingerprint de estados é um hash de 32 bits, o que é suficiente para modelos de centenas de estados.
+Só propriedades de segurança: liveness e fairness (`<>`, `~>`, `WF_`) ficam de fora. Cada estado
+custa alguns milissegundos, por isso os desafios usam modelos pequenos.
+
 ## Arquitetura
 
 ```
@@ -269,13 +326,21 @@ src/
 │   ├── types.ts       # contrato CodeEvaluator; CheckResult/RunResult do módulo WASM
 │   ├── verdict.ts     # Go: função pura verificação + testes → veredito
 │   ├── workerEvaluator.ts # Go: Web Worker, tempo limite, recriação após travar
-│   └── rustPlayground.ts  # Rust: requisitos, programa, Playground, resposta → veredito
+│   ├── rustPlayground.ts  # Rust: requisitos, programa, Playground, resposta → veredito
+│   └── tla/               # TLA+: tudo no navegador
+│       ├── checks.ts      # arquivo de verificações (INIT/INVARIANT/STEP/REACHABLE…)
+│       ├── explore.ts     # sintaxe, requisitos, BFS dos estados, contraexemplos
+│       ├── engine.ts      # tipos do Spectacle e do tree-sitter; carregamento
+│       ├── tla.worker.ts  # Web Worker (carrega public/tla/ no primeiro uso)
+│       └── tlaEvaluator.ts# lado do app: fila, tempo limite, worker novo após falha
 ├── data/              # desafios e linguagens como dados + carregador validado
 │   ├── languages.json
 │   ├── challenges/go.json      # enunciado, dificuldade, requisitos
 │   ├── challenges/go-tests/    # um arquivo de testes Go por desafio
 │   ├── challenges/rust.json    # idem para Rust
 │   ├── challenges/rust-tests/  # um módulo #[cfg(test)] por desafio
+│   ├── challenges/tla.json     # idem para TLA+
+│   ├── challenges/tla-tests/   # um arquivo de verificações .cfg por desafio
 │   └── catalog.ts
 └── ui/                # React: telas, componentes, hooks
 
@@ -290,6 +355,14 @@ go-eval/               # avaliador em Go, compilado para WebAssembly
 rust-eval/             # verificação dos desafios Rust com o rustc local (npm run test:rust)
 ├── references.check.ts
 └── testdata/<id>/     # soluções ok_/wrong_/cerr_/badsig_/req_/hang_/panic_ por desafio
+
+tla-eval/              # interpretador TLA+ e verificação dos desafios TLA+
+├── vendor/            # Spectacle (eval.js), lodash e hash-sum, com as licenças (MIT)
+├── bundle.mjs         # vendor/ → public/tla/spectacle.js (npm run build:tla)
+├── references.test.ts # cada desafio contra as soluções de referência
+└── testdata/<id>/     # soluções ok/wrong_/cerr_/req_ por desafio
+
+public/tla/            # tree-sitter.js + .wasm e a gramática TLA+ (MIT), servidos como estão
 ```
 
 Backend opcional em [`convex/`](convex/): `schema.ts` (tabela `sessions`) e `sessions.ts`
@@ -390,14 +463,18 @@ Em Rust: os testes ficam em `src/data/challenges/rust-tests/<id>.rs` (copie um e
 `rust-eval/testdata/<id>/` e a verificação é `npm run test:rust`. Em `requirements`, só `uses` vale
 (tokens procurados no texto).
 
+Em TLA+: as verificações ficam em `src/data/challenges/tla-tests/<id>.cfg` (veja o formato em
+[Avaliação da solução → TLA+](#tla)), as soluções de referência em `tla-eval/testdata/<id>/` e a
+verificação roda no `npm test`. Em `requirements`, `vars` lista as `VARIABLES` exatas, `defs` as
+definições obrigatórias (padrão `Init` e `Next`) e `uses` os tokens.
+
 Nenhum código muda. O carregador ([`catalog.ts`](src/data/catalog.ts)) valida cada entrada e
 recusa ids duplicados, e um teste garante que o catálogo continua válido.
 
 ## Como adicionar outra linguagem
 
 A linguagem é um conceito explícito do modelo (`Language`, `Challenge.languageId`,
-`SessionRecord.languageId`). Rust entrou exatamente por este caminho, e uma terceira linguagem
-seguiria os mesmos passos:
+`SessionRecord.languageId`). Rust e TLA+ entraram exatamente por este caminho:
 
 1. Uma entrada em [`languages.json`](src/data/languages.json):
    `{ "id": "rust", "name": "Rust", "tabSize": 4, "focusSymbols": ["::", "->", …] }`.
@@ -406,7 +483,9 @@ seguiria os mesmos passos:
 3. Para avaliar soluções, uma implementação de `CodeEvaluator` (`src/evaluation/types.ts`)
    registrada em `main.tsx` (`evaluators.rust = new PlaygroundEvaluator()`). O `notice` opcional do
    avaliador aparece na tela de prática. Sem avaliador, os desafios funcionam só como treino de
-   digitação.
+   digitação. TLA+ usa `evaluators.tla = browserTlaEvaluator()`.
+4. Se a indentação faz parte da sintaxe, `"indentWithSpaces": true` faz a tecla Tab inserir espaços
+   (até o próximo múltiplo de `tabSize`), como em TLA+.
 
 A interface se adapta sozinha: com mais de uma linguagem, a lista de desafios ganha o seletor (a
 escolha fica nas preferências e vale também para "Aleatório" e para o atalho do app instalado), e o
@@ -415,8 +494,8 @@ Rust e Go não é comparável. A sugestão de próximo desafio fica na mesma lin
 
 Nada em métricas, captura, mapa de calor, persistência ou sincronização mudou: eles trabalham com
 caracteres e eventos, não com linguagens. O histórico existente continuou válido porque toda sessão
-já gravava `languageId: "go"`, e os ids de desafio são globais (prefixos `go-` e `rust-`), então não
-colidem.
+já gravava `languageId: "go"`, e os ids de desafio são globais (prefixos `go-`, `rust-` e `tla-`),
+então não colidem.
 
 ---
 
@@ -570,9 +649,9 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
   - Service worker ([`public/sw.js`](public/sw.js)): na instalação, guarda o app inteiro (HTML,
     JS/CSS, ícones), então o app abre offline já depois da primeira visita. A lista de arquivos e a
     versão do cache são geradas no build ([`pwa/precache.ts`](pwa/precache.ts)); cada deploy cria um
-    cache novo e apaga o antigo. Páginas e o avaliador (`wasm/`, sem hash no nome) usam
-    *network-first*; o resto usa *cache-first*. O avaliador (17 MB) não entra no pré-cache: ele é
-    guardado na primeira vez que um desafio é aberto.
+    cache novo e apaga o antigo. Páginas e os avaliadores (`wasm/` e `tla/`, sem hash no nome) usam
+    *network-first*; o resto usa *cache-first*. Os avaliadores (17 MB o de Go, 5 MB o de TLA+) não
+    entram no pré-cache: são guardados na primeira vez que um desafio da linguagem é aberto.
   - Os ícones vêm de [`pwa/icon.svg`](pwa/icon.svg) e [`pwa/icon-maskable.svg`](pwa/icon-maskable.svg),
     desenhados só com formas, sem depender de fontes; os PNGs foram gerados com `rsvg-convert`.
 - **Tema claro/escuro:** segue o sistema, com alternância manual (auto → escuro → claro).
@@ -583,7 +662,7 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
 npm run coverage
 ```
 
-145 testes em 19 arquivos (Vitest), mais os testes Go do avaliador (`npm run test:go`) e os desafios
+242 testes em 22 arquivos (Vitest), mais os testes Go do avaliador (`npm run test:go`) e os desafios
 Rust contra o `rustc` (`npm run test:rust`), cobrindo:
 
 | Área | Arquivo | Destaques |
@@ -594,10 +673,12 @@ Rust contra o `rustc` (`npm run test:rust`), cobrindo:
 | Captura | `capture/*.test.ts` | teclado físico, Android (`Unidentified`), iOS (tecla real + teclado aberto), composição, Tab/Esc, colar bloqueado, apagar vazio |
 | Persistência | `storage/historyStore.test.ts` | ida e volta, corrompido, parcial, migração v1, versão mais nova, cota, teto |
 | Sincronização | `sync/*.test.ts`, `ui/AppSync.test.tsx` | dois aparelhos com o mesmo código, fila offline que sobrevive a recarregar, sync serializado, pareamento por link `#sync=` e por código colado, erro de rede, apagar na nuvem, chamadas ao Convex (servidor falso em memória) |
-| Catálogo | `data/catalog.test.ts` | ≥ 10 desafios por linguagem, símbolos de Go e de Rust, validação, segunda linguagem só com dados |
+| Catálogo | `data/catalog.test.ts` | ≥ 10 desafios por linguagem, símbolos de Go, Rust e TLA+, validação, segunda linguagem só com dados |
 | Avaliação | `evaluation/*.test.ts`, `ui/AppEvaluation.test.tsx` | todos os vereditos, tempo limite e recriação do worker, deadlock, avaliador indisponível e nova tentativa, linha com erro destacada, veredito salvo |
 | Avaliação Rust | `evaluation/rustPlayground.test.ts` | respostas reais do Playground (teste falhando, erro de compilação, tempo esgotado, estouro de pilha), panic na solução × no teste × em thread criada pela solução, erro só nos testes → enunciado, requisitos textuais, offline, HTTP 429 |
 | Desafios (Rust) | `rust-eval/references.check.ts` | cada desafio contra 43 soluções de referência com o `rustc` local |
+| Avaliação TLA+ | `evaluation/tla/*.test.ts` | interpretador real em Node: contraexemplo mais curto, passo proibido, estado inicial, alcançabilidade, deadlock, limite de estados e de tempo, posição de erros de sintaxe, identificador desconhecido, variável esquecida, requisitos; arquivo de verificações; worker falso (indisponível, nova tentativa, tempo limite) |
+| Desafios (TLA+) | `tla-eval/references.test.ts` | cada desafio contra 60 soluções de referência |
 | Desafios (Go) | `go-eval/challenges`, `check`, `run` | cada desafio contra 36 soluções de referência (corretas de formas diferentes, erradas, laço infinito, panic), diagnósticos, imports, requisitos |
 | PWA | `ui/hooks/useInstallPrompt.test.tsx`, `pwa/precache.test.ts` | diálogo de instalação aceito e recusado, instruções no iOS e iPadOS, já instalado, atalhos do manifesto, lista de pré-cache e versão que muda com o conteúdo |
 | Interface | `ui/App.test.tsx`, `ErrorBoundary.test.tsx` | fluxo completo prática → resumo → histórico, atalhos, reinício, aleatório, correção da origem, estados vazio e de erro, preferências, mapa de calor acessível |
@@ -612,6 +693,9 @@ artefato da CI.
 - A avaliação depende de testes escritos à mão; testes incompletos podem aprovar código errado.
 - A avaliação de Rust depende do Rust Playground: precisa de internet e de o serviço estar no ar.
   Os requisitos de Rust são checados no texto, não numa AST.
+- A avaliação de TLA+ usa o interpretador do Spectacle, não o TLC: só propriedades de segurança,
+  modelos pequenos, e ainda não há uma verificação na CI que compare o resultado das soluções de
+  referência com o do TLC.
 - O avaliador tem ~4 MB (gzip), baixados na primeira vez que um desafio é aberto; testado no
   Chromium (desktop), ainda não no Safari/iOS.
 - A detecção de origem é heurística; por isso existe a correção manual no resumo.
