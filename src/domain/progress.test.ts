@@ -34,7 +34,7 @@ describe('progress', () => {
   });
 
   it('suggests a challenge exercising the problem characters', () => {
-    const ch = (id: string, symbols: string[]): Challenge => ({ id, languageId: 'go', title: id, prompt: '', difficulty: 'easy', symbols });
+    const ch = (id: string, symbols: string[]): Challenge => ({ id, languageId: 'go', title: id, prompt: '', difficulty: 'easy', symbols, docs: [] });
     const list = [ch('a', ['{', '}']), ch('b', ['<-', '&']), ch('c', ['&', '*'])];
     const problems = [{ char: '&', typed: 4, deleted: 3, errorRate: 0.75 }];
     expect(suggestChallenge(list, problems)?.id).toBe('b');

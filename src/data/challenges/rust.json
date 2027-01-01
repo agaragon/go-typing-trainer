@@ -4,111 +4,505 @@
     "title": "FizzBuzz com match",
     "difficulty": "easy",
     "prompt": "Implemente pub fn fizzbuzz(n: u32) -> String: \"FizzBuzz\" para múltiplos de 3 e de 5, \"Fizz\" para múltiplos de 3, \"Buzz\" para múltiplos de 5 e o próprio número nos outros casos (n.to_string()). Use match sobre a tupla (n % 3, n % 5), com padrões como (0, 0) => e _ =>.",
-    "symbols": ["match", "=>", "%", "(", ")", "_", "->", "{", "}"],
-    "requirements": { "uses": ["match"] }
+    "symbols": [
+      "match",
+      "=>",
+      "%",
+      "(",
+      ")",
+      "_",
+      "->",
+      "{",
+      "}"
+    ],
+    "requirements": {
+      "uses": [
+        "match"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: match",
+        "url": "https://doc.rust-lang.org/book/ch06-02-match.html"
+      },
+      {
+        "title": "O Livro: padrões e match guards",
+        "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html"
+      },
+      {
+        "title": "std: método to_string",
+        "url": "https://doc.rust-lang.org/std/string/trait.ToString.html"
+      }
+    ]
   },
   {
     "id": "rust-sum-slice",
     "title": "Soma de uma slice",
     "difficulty": "easy",
     "prompt": "Implemente pub fn sum(nums: &[i64]) -> i64 que devolve a soma dos elementos (0 para a slice vazia). Percorra com for &n in nums { ... } e acumule numa variável let mut total.",
-    "symbols": ["&[", "]", "->", "let mut", "+=", "&", "{", "}"],
-    "requirements": { "uses": ["for"] }
+    "symbols": [
+      "&[",
+      "]",
+      "->",
+      "let mut",
+      "+=",
+      "&",
+      "{",
+      "}"
+    ],
+    "requirements": {
+      "uses": [
+        "for"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: slices",
+        "url": "https://doc.rust-lang.org/book/ch04-03-slices.html"
+      },
+      {
+        "title": "O Livro: laços for",
+        "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html"
+      },
+      {
+        "title": "std: tipo slice",
+        "url": "https://doc.rust-lang.org/std/primitive.slice.html"
+      }
+    ]
   },
   {
     "id": "rust-reverse-string",
     "title": "Inverter uma string",
     "difficulty": "easy",
     "prompt": "Implemente pub fn reverse(s: &str) -> String que inverte o texto por caractere (não por byte), para que \"olá\" vire \"álo\" e emojis continuem inteiros. Use s.chars().rev().collect::<String>().",
-    "symbols": ["&str", "->", ".", "::", "<", ">", "(", ")"],
-    "requirements": { "uses": [".chars()", ".rev()"] }
+    "symbols": [
+      "&str",
+      "->",
+      ".",
+      "::",
+      "<",
+      ">",
+      "(",
+      ")"
+    ],
+    "requirements": {
+      "uses": [
+        ".chars()",
+        ".rev()"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: strings UTF-8",
+        "url": "https://doc.rust-lang.org/book/ch08-02-strings.html"
+      },
+      {
+        "title": "std: str::chars",
+        "url": "https://doc.rust-lang.org/std/primitive.str.html#method.chars"
+      },
+      {
+        "title": "std: Iterator::rev",
+        "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.rev"
+      }
+    ]
   },
   {
     "id": "rust-struct-point",
     "title": "Struct Point com impl",
     "difficulty": "easy",
     "prompt": "Declare #[derive(Debug, Clone, Copy, PartialEq)] pub struct Point { pub x: f64, pub y: f64 }. Em impl Point, crie pub fn new(x: f64, y: f64) -> Self e pub fn distance(&self, other: &Point) -> f64 (distância euclidiana, com .hypot ou .sqrt). Implemente também impl std::ops::Add for Point, somando as coordenadas (type Output = Point;).",
-    "symbols": ["#[", "]", "&self", "->", "Self", "::", "{", "}", ":"],
-    "requirements": { "uses": ["impl", "#[derive"] }
+    "symbols": [
+      "#[",
+      "]",
+      "&self",
+      "->",
+      "Self",
+      "::",
+      "{",
+      "}",
+      ":"
+    ],
+    "requirements": {
+      "uses": [
+        "impl",
+        "#[derive"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: definindo structs",
+        "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html"
+      },
+      {
+        "title": "O Livro: métodos e impl",
+        "url": "https://doc.rust-lang.org/book/ch05-03-method-syntax.html"
+      },
+      {
+        "title": "O Livro: traits deriváveis (#[derive])",
+        "url": "https://doc.rust-lang.org/book/appendix-03-derivable-traits.html"
+      }
+    ]
   },
   {
     "id": "rust-word-count",
     "title": "Contagem de palavras",
     "difficulty": "medium",
     "prompt": "Implemente pub fn word_count(text: &str) -> HashMap<String, usize> (com use std::collections::HashMap;). Separe por espaços em branco (split_whitespace), converta cada palavra para minúsculas e conte com *counts.entry(word).or_insert(0) += 1;.",
-    "symbols": ["::", "<", ">", "*", "+=", "&str", ".", "(", ")"],
-    "requirements": { "uses": ["HashMap", ".entry("] }
+    "symbols": [
+      "::",
+      "<",
+      ">",
+      "*",
+      "+=",
+      "&str",
+      ".",
+      "(",
+      ")"
+    ],
+    "requirements": {
+      "uses": [
+        "HashMap",
+        ".entry("
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: HashMap",
+        "url": "https://doc.rust-lang.org/book/ch08-03-hash-maps.html"
+      },
+      {
+        "title": "std: HashMap::entry",
+        "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.entry"
+      },
+      {
+        "title": "std: str::split_whitespace",
+        "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_whitespace"
+      }
+    ]
   },
   {
     "id": "rust-option-parse",
     "title": "Option e o operador ?",
     "difficulty": "medium",
     "prompt": "Implemente pub fn parse_pair(s: &str) -> Option<(i32, i32)> que lê \"3,4\" como Some((3, 4)), aceitando espaços em volta de cada número (\" -2 , 7 \"). Devolva None se faltar a vírgula ou um dos números for inválido. Use s.split_once(',')? e .parse().ok()? para sair cedo com None.",
-    "symbols": ["?", "Option<", ">", "(", ")", "','", "::", "."],
-    "requirements": { "uses": ["?"] }
+    "symbols": [
+      "?",
+      "Option<",
+      ">",
+      "(",
+      ")",
+      "','",
+      "::",
+      "."
+    ],
+    "requirements": {
+      "uses": [
+        "?"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: o operador ? com Option",
+        "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html"
+      },
+      {
+        "title": "std: Option",
+        "url": "https://doc.rust-lang.org/std/option/enum.Option.html"
+      },
+      {
+        "title": "std: str::split_once",
+        "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_once"
+      }
+    ]
   },
   {
     "id": "rust-result-errors",
     "title": "Result com enum de erro",
     "difficulty": "medium",
     "prompt": "Declare #[derive(Debug, PartialEq)] pub enum AgeError { Empty, Invalid(String), OutOfRange(i64) } e implemente pub fn parse_age(s: &str) -> Result<u8, AgeError>. Remova espaços (trim). Texto vazio dá Err(AgeError::Empty). Algo que não é inteiro dá Err(AgeError::Invalid(texto sem espaços)). Inteiros fora de 0..=150 dão Err(AgeError::OutOfRange(n)). Use map_err e o operador ?.",
-    "symbols": ["#[", "]", "Result<", "Err(", "::", "?", "=>", "..=", "|"],
-    "requirements": { "uses": ["enum", "map_err", "?"] }
+    "symbols": [
+      "#[",
+      "]",
+      "Result<",
+      "Err(",
+      "::",
+      "?",
+      "=>",
+      "..=",
+      "|"
+    ],
+    "requirements": {
+      "uses": [
+        "enum",
+        "map_err",
+        "?"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: Result e erros recuperáveis",
+        "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html"
+      },
+      {
+        "title": "O Livro: enums",
+        "url": "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html"
+      },
+      {
+        "title": "std: Result::map_err",
+        "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.map_err"
+      }
+    ]
   },
   {
     "id": "rust-traits-shapes",
     "title": "Traits e dyn",
     "difficulty": "medium",
     "prompt": "Declare pub trait Shape { fn area(&self) -> f64; fn name(&self) -> String; }, as structs pub struct Circle { pub radius: f64 } e pub struct Rect { pub w: f64, pub h: f64 }, e implemente Shape para as duas (nomes \"círculo\" e \"retângulo\"; use std::f64::consts::PI). Implemente também pub fn total_area(shapes: &[Box<dyn Shape>]) -> f64.",
-    "symbols": ["trait", "impl", "for", "&self", "dyn", "Box<", ">", "&[", "::"],
-    "requirements": { "uses": ["trait", "dyn"] }
+    "symbols": [
+      "trait",
+      "impl",
+      "for",
+      "&self",
+      "dyn",
+      "Box<",
+      ">",
+      "&[",
+      "::"
+    ],
+    "requirements": {
+      "uses": [
+        "trait",
+        "dyn"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: traits",
+        "url": "https://doc.rust-lang.org/book/ch10-02-traits.html"
+      },
+      {
+        "title": "O Livro: trait objects (dyn)",
+        "url": "https://doc.rust-lang.org/book/ch18-02-trait-objects.html"
+      },
+      {
+        "title": "std: Box",
+        "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html"
+      }
+    ]
   },
   {
     "id": "rust-generic-stack",
     "title": "Pilha genérica",
     "difficulty": "medium",
     "prompt": "Implemente pub struct Stack<T> (sobre um Vec<T>) com impl<T> Stack<T> { ... } e os métodos pub fn new() -> Self, pub fn push(&mut self, item: T), pub fn pop(&mut self) -> Option<T>, pub fn peek(&self) -> Option<&T>, pub fn len(&self) -> usize e pub fn is_empty(&self) -> bool. A pilha é LIFO: pop devolve o último item empilhado.",
-    "symbols": ["<T>", "&mut self", "&self", "Option<&T>", "->", "Self", "::", "{", "}"],
-    "requirements": { "uses": ["impl<T>"] }
+    "symbols": [
+      "<T>",
+      "&mut self",
+      "&self",
+      "Option<&T>",
+      "->",
+      "Self",
+      "::",
+      "{",
+      "}"
+    ],
+    "requirements": {
+      "uses": [
+        "impl<T>"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: tipos genéricos",
+        "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html"
+      },
+      {
+        "title": "std: Vec::push",
+        "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.push"
+      },
+      {
+        "title": "std: Vec::pop",
+        "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.pop"
+      }
+    ]
   },
   {
     "id": "rust-closures",
     "title": "Closures e impl Fn",
     "difficulty": "medium",
     "prompt": "Implemente pub fn make_counter() -> impl FnMut() -> u32, que devolve uma closure move: cada chamada devolve 1, 2, 3... Implemente também pub fn apply_n<F: Fn(i64) -> i64>(f: F, n: usize, x: i64) -> i64, que aplica f a x n vezes (apply_n(|v| v * 2, 3, 1) == 8).",
-    "symbols": ["|", "move", "impl", "Fn", "FnMut", "->", "<", ">", "*"],
-    "requirements": { "uses": ["move", "|"] }
+    "symbols": [
+      "|",
+      "move",
+      "impl",
+      "Fn",
+      "FnMut",
+      "->",
+      "<",
+      ">",
+      "*"
+    ],
+    "requirements": {
+      "uses": [
+        "move",
+        "|"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: closures",
+        "url": "https://doc.rust-lang.org/book/ch13-01-closures.html"
+      },
+      {
+        "title": "std: trait FnMut",
+        "url": "https://doc.rust-lang.org/std/ops/trait.FnMut.html"
+      },
+      {
+        "title": "Referência: expressões closure (move)",
+        "url": "https://doc.rust-lang.org/reference/expressions/closure-expr.html"
+      }
+    ]
   },
   {
     "id": "rust-iterators",
     "title": "Iteradores encadeados",
     "difficulty": "medium",
     "prompt": "Implemente pub fn even_squares(nums: &[i64]) -> Vec<i64> com iteradores: mantenha só os pares e eleve ao quadrado, preservando a ordem (nums.iter().filter(|&&n| n % 2 == 0).map(|&n| n * n).collect()). Implemente também pub fn longest_len(words: &[&str]) -> usize, o maior número de caracteres entre as palavras (0 se vazio), com .map(...).max().unwrap_or(0).",
-    "symbols": ["|", "&&", "%", "==", "*", "&[", "]", "::", "."],
-    "requirements": { "uses": [".filter(", ".map("] }
+    "symbols": [
+      "|",
+      "&&",
+      "%",
+      "==",
+      "*",
+      "&[",
+      "]",
+      "::",
+      "."
+    ],
+    "requirements": {
+      "uses": [
+        ".filter(",
+        ".map("
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: iteradores",
+        "url": "https://doc.rust-lang.org/book/ch13-02-iterators.html"
+      },
+      {
+        "title": "std: Iterator::filter",
+        "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.filter"
+      },
+      {
+        "title": "std: Iterator::map",
+        "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map"
+      }
+    ]
   },
   {
     "id": "rust-binary-search",
     "title": "Busca binária",
     "difficulty": "medium",
     "prompt": "Implemente pub fn binary_search(nums: &[i32], target: i32) -> Option<usize> numa slice ordenada, sem usar o binary_search da biblioteca. Use while lo < hi e compare com match target.cmp(&nums[mid]) { Ordering::Less => ..., Ordering::Greater => ..., Ordering::Equal => ... } (use std::cmp::Ordering;).",
-    "symbols": ["::", "=>", "&", "[", "]", "<", "while", "Option<", "+"],
-    "requirements": { "uses": ["while", "Ordering::"] }
+    "symbols": [
+      "::",
+      "=>",
+      "&",
+      "[",
+      "]",
+      "<",
+      "while",
+      "Option<",
+      "+"
+    ],
+    "requirements": {
+      "uses": [
+        "while",
+        "Ordering::"
+      ]
+    },
+    "docs": [
+      {
+        "title": "std: enum Ordering",
+        "url": "https://doc.rust-lang.org/std/cmp/enum.Ordering.html"
+      },
+      {
+        "title": "std: Ord::cmp",
+        "url": "https://doc.rust-lang.org/std/cmp/trait.Ord.html#tymethod.cmp"
+      },
+      {
+        "title": "O Livro: laços while",
+        "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html"
+      }
+    ]
   },
   {
     "id": "rust-lifetimes",
     "title": "Lifetimes",
     "difficulty": "hard",
     "prompt": "Implemente pub fn longest<'a>(a: &'a str, b: &'a str) -> &'a str, que devolve a string com mais caracteres (a primeira em caso de empate). Implemente também pub fn longest_word<'a>(text: &'a str) -> Option<&'a str>: a primeira palavra mais longa do texto (separado por espaços), ou None se não houver palavras.",
-    "symbols": ["'a", "&'a", "<", ">", "->", "Option<", "::", "."],
-    "requirements": { "uses": ["'a"] }
+    "symbols": [
+      "'a",
+      "&'a",
+      "<",
+      ">",
+      "->",
+      "Option<",
+      "::",
+      "."
+    ],
+    "requirements": {
+      "uses": [
+        "'a"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: lifetimes",
+        "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html"
+      },
+      {
+        "title": "std: str::chars (contar caracteres)",
+        "url": "https://doc.rust-lang.org/std/primitive.str.html#method.chars"
+      }
+    ]
   },
   {
     "id": "rust-threads-channels",
     "title": "Threads e canais",
     "difficulty": "hard",
     "prompt": "Implemente pub fn parallel_sum(chunks: Vec<Vec<u64>>) -> u64: crie uma thread por pedaço com std::thread::spawn(move || ...), envie a soma de cada pedaço por um canal (let (tx, rx) = std::sync::mpsc::channel();, com tx.clone() para cada thread) e some o que chegar em rx. Lembre de soltar o tx original (drop(tx)) para o laço sobre rx terminar.",
-    "symbols": ["::", "move", "||", "(", ")", "drop", ".", "Vec<", "<"],
-    "requirements": { "uses": ["thread::spawn", "mpsc"] }
+    "symbols": [
+      "::",
+      "move",
+      "||",
+      "(",
+      ")",
+      "drop",
+      ".",
+      "Vec<",
+      "<"
+    ],
+    "requirements": {
+      "uses": [
+        "thread::spawn",
+        "mpsc"
+      ]
+    },
+    "docs": [
+      {
+        "title": "O Livro: threads",
+        "url": "https://doc.rust-lang.org/book/ch16-01-threads.html"
+      },
+      {
+        "title": "O Livro: canais (mpsc)",
+        "url": "https://doc.rust-lang.org/book/ch16-02-message-passing.html"
+      },
+      {
+        "title": "std: thread::spawn",
+        "url": "https://doc.rust-lang.org/std/thread/fn.spawn.html"
+      }
+    ]
   }
 ]

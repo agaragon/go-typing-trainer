@@ -70,8 +70,18 @@ describe('code evaluation', () => {
     };
     const { store, finishWith, settle } = setup([failed]);
     fireEvent.click(screen.getByRole('button', { name: /Soma variádica/ }));
+    // While practising: official documentation for this challenge, opening in a new tab.
+    const docs = screen.getByRole('navigation', { name: 'Documentação oficial' });
+    const spec = screen.getByRole('link', { name: 'Especificação: parâmetros variádicos (...)' });
+    expect(docs).toContainElement(spec);
+    expect(spec).toHaveAttribute('href', 'https://go.dev/ref/spec#Passing_arguments_to_..._parameters');
+    expect(spec).toHaveAttribute('target', '_blank');
+    expect(spec).toHaveAttribute('rel', 'noopener noreferrer');
     await finishWith('package main\nx := 1');
     await settle(0);
+    // After a failed evaluation, the same links are offered to fix it.
+    expect(screen.getByText(/Para corrigir, veja:/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tour de Go: range' })).toHaveAttribute('href', 'https://go.dev/tour/moretypes/16');
     expect(screen.getByText('Não compila')).toBeInTheDocument();
     expect(screen.getByText('declared and not used: x')).toBeInTheDocument();
     expect(document.querySelector('.code-line--error')).toHaveTextContent('x := 1');

@@ -39,3 +39,5 @@ Depois da entrega inicial, o projeto continuou com estes pedidos (em ordem):
 9. "Você pode adicionar TLA+? O quão complexo seria?" e "pode dar início a implementação"
    (12 desafios em TLA+, avaliados no navegador com o interpretador do Spectacle: exploração de
    todos os estados, invariantes, passos e contraexemplos)
+10. "Adicione também em cada um dos treinos, links para a documentação oficial do projeto que
+    ajudem a resolver aquele desafio em especial." (104 links conferidos, inclusive as âncoras)

@@ -42,6 +42,9 @@ describe('catalog', () => {
     expect(() => loadCatalog([lang], { go: { challenges: [c, c], tests: {} } })).toThrow(/Duplicate/);
     expect(() => parseChallenge({ ...c, requirements: { funcs: { F: 1 } } }, 'go')).toThrow();
     expect(() => parseChallenge({ ...c, requirements: { vars: 'x' } }, 'tla')).toThrow();
+    expect(() => parseChallenge({ ...c, docs: [{ title: 'Spec', url: 'http://go.dev/ref/spec' }] }, 'go')).toThrow();
+    expect(() => parseChallenge({ ...c, docs: [{ title: '', url: 'https://go.dev' }] }, 'go')).toThrow();
+    expect(parseChallenge(c, 'go').docs).toEqual([]);
   });
 
   it('supports adding a second language purely with data', () => {
@@ -59,6 +62,18 @@ describe('catalog', () => {
       ['g', 'go'],
       ['r', 'rust'],
     ]);
+  });
+
+  it('links every challenge to official documentation of its language', () => {
+    const official: Record<string, RegExp> = {
+      go: /^https:\/\/(go\.dev|pkg\.go\.dev)\//,
+      rust: /^https:\/\/doc\.rust-lang\.org\//,
+      tla: /^https:\/\/(lamport\.azurewebsites\.net\/|github\.com\/tlaplus\/)/,
+    };
+    for (const c of CATALOG.challenges) {
+      expect(c.docs.length, c.id).toBeGreaterThanOrEqual(2);
+      for (const d of c.docs) expect(d.url, c.id).toMatch(official[c.languageId]!);
+    }
   });
 
   it('gives every challenge tests and requirements', () => {

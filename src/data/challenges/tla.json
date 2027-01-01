@@ -17,7 +17,17 @@
       "uses": [
         "'"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Curso em vídeo do Lamport: máquinas de estado em TLA+",
+        "url": "https://lamport.azurewebsites.net/video/smintla.html"
+      },
+      {
+        "title": "Resumo dos operadores de TLA+ (PDF)",
+        "url": "https://lamport.azurewebsites.net/tla/summary-standalone.pdf"
+      }
+    ]
   },
   {
     "id": "tla-traffic-light",
@@ -37,7 +47,17 @@
       "uses": [
         "\\/"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Curso em vídeo do Lamport: máquinas de estado em TLA+",
+        "url": "https://lamport.azurewebsites.net/video/smintla.html"
+      },
+      {
+        "title": "Resumo dos operadores de TLA+ (PDF)",
+        "url": "https://lamport.azurewebsites.net/tla/summary-standalone.pdf"
+      }
+    ]
   },
   {
     "id": "tla-album",
@@ -62,7 +82,17 @@
         "\\cup",
         "UNCHANGED"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Resumo dos operadores de TLA+: conjuntos e UNCHANGED (PDF)",
+        "url": "https://lamport.azurewebsites.net/tla/summary-standalone.pdf"
+      },
+      {
+        "title": "Livro Specifying Systems",
+        "url": "https://lamport.azurewebsites.net/tla/book.html"
+      }
+    ]
   },
   {
     "id": "tla-clock",
@@ -87,7 +117,17 @@
         ">>",
         "%"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Resumo dos operadores de TLA+: tuplas e LET (PDF)",
+        "url": "https://lamport.azurewebsites.net/tla/summary-standalone.pdf"
+      },
+      {
+        "title": "Livro Specifying Systems (capítulo 2: o relógio de horas)",
+        "url": "https://lamport.azurewebsites.net/tla/book.html"
+      }
+    ]
   },
   {
     "id": "tla-door",
@@ -113,7 +153,17 @@
         "EXCEPT",
         "~"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Curso em vídeo do Lamport: Two-Phase Commit (registros e EXCEPT)",
+        "url": "https://lamport.azurewebsites.net/video/video6.html"
+      },
+      {
+        "title": "Resumo dos operadores de TLA+ (PDF)",
+        "url": "https://lamport.azurewebsites.net/tla/summary-standalone.pdf"
+      }
+    ]
   },
   {
     "id": "tla-jugs",
@@ -139,7 +189,17 @@
       "uses": [
         "LET"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Curso em vídeo do Lamport: Die Hard",
+        "url": "https://lamport.azurewebsites.net/video/video4.html"
+      },
+      {
+        "title": "Exemplos oficiais: DieHard",
+        "url": "https://github.com/tlaplus/Examples/tree/master/specifications/DieHard"
+      }
+    ]
   },
   {
     "id": "tla-bank",
@@ -165,7 +225,17 @@
         "\\E",
         ".."
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Curso em vídeo do Lamport: máquinas de estado em TLA+",
+        "url": "https://lamport.azurewebsites.net/video/smintla.html"
+      },
+      {
+        "title": "Resumo dos operadores de TLA+: \\E e intervalos (PDF)",
+        "url": "https://lamport.azurewebsites.net/tla/summary-standalone.pdf"
+      }
+    ]
   },
   {
     "id": "tla-queue",
@@ -191,7 +261,17 @@
         "Len",
         "UNCHANGED"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Livro Specifying Systems (módulo Sequences)",
+        "url": "https://lamport.azurewebsites.net/tla/book.html"
+      },
+      {
+        "title": "Resumo dos operadores de TLA+: Append, Tail e Len (PDF)",
+        "url": "https://lamport.azurewebsites.net/tla/summary-standalone.pdf"
+      }
+    ]
   },
   {
     "id": "tla-mutex",
@@ -218,7 +298,17 @@
         "\\A",
         "\\E"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Curso em vídeo do Lamport: Transaction Commit (funções e EXCEPT)",
+        "url": "https://lamport.azurewebsites.net/video/video5.html"
+      },
+      {
+        "title": "Exemplos oficiais: exclusão mútua de Dijkstra",
+        "url": "https://github.com/tlaplus/Examples/tree/master/specifications/dijkstra-mutex"
+      }
+    ]
   },
   {
     "id": "tla-auction",
@@ -243,7 +333,17 @@
         "CHOOSE",
         "\\A"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Resumo dos operadores de TLA+: CHOOSE (PDF)",
+        "url": "https://lamport.azurewebsites.net/tla/summary-standalone.pdf"
+      },
+      {
+        "title": "Livro Specifying Systems",
+        "url": "https://lamport.azurewebsites.net/tla/book.html"
+      }
+    ]
   },
   {
     "id": "tla-two-phase",
@@ -273,7 +373,17 @@
         "\\A",
         "\\E"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Curso em vídeo do Lamport: Two-Phase Commit",
+        "url": "https://lamport.azurewebsites.net/video/video6.html"
+      },
+      {
+        "title": "Exemplos oficiais: transaction_commit",
+        "url": "https://github.com/tlaplus/Examples/tree/master/specifications/transaction_commit"
+      }
+    ]
   },
   {
     "id": "tla-peterson",
@@ -303,6 +413,16 @@
         "UNCHANGED",
         "~"
       ]
-    }
+    },
+    "docs": [
+      {
+        "title": "Curso em vídeo do Lamport: Transaction Commit (funções e EXCEPT)",
+        "url": "https://lamport.azurewebsites.net/video/video5.html"
+      },
+      {
+        "title": "Exemplos oficiais de TLA+ (algoritmos de exclusão mútua)",
+        "url": "https://github.com/tlaplus/Examples"
+      }
+    ]
   }
 ]

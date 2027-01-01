@@ -62,6 +62,20 @@ export function Practice({ challenge, language, notice, onFinish, onBack, now }:
         </summary>
         <p className="prompt__text">{challenge.prompt}</p>
         {notice && <p className="prompt__notice muted small">{notice}</p>}
+        {challenge.docs.length > 0 && (
+          <nav className="prompt__docs small" aria-label="Documentação oficial">
+            <span className="muted">Documentação oficial:</span>
+            <ul>
+              {challenge.docs.map((d) => (
+                <li key={d.url + d.title}>
+                  <a href={d.url} target="_blank" rel="noopener noreferrer">
+                    {d.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </details>
 
       <div className="editor">

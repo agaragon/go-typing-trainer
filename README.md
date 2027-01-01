@@ -441,7 +441,11 @@ Edite [`src/data/challenges/go.json`](src/data/challenges/go.json) (ou `rust.jso
   "difficulty": "medium",
   "prompt": "Implemente type Counter struct { mu sync.Mutex; n map[string]int } …",
   "symbols": ["{", "}", "[", "]", "*", "&", ":="],
-  "requirements": { "funcs": { "Counter.Inc": "func(string)" }, "uses": ["defer"] }
+  "requirements": { "funcs": { "Counter.Inc": "func(string)" }, "uses": ["defer"] },
+  "docs": [
+    { "title": "pkg.go.dev: sync.Mutex", "url": "https://pkg.go.dev/sync#Mutex" },
+    { "title": "Especificação: instrução defer", "url": "https://go.dev/ref/spec#Defer_statements" }
+  ]
 }
 ```
 
@@ -450,6 +454,11 @@ Edite [`src/data/challenges/go.json`](src/data/challenges/go.json) (ou `rust.jso
 - `difficulty`: `easy`, `medium` ou `hard`.
 - `symbols`: símbolos que o desafio exercita; aparecem no card e alimentam a sugestão de próximo
   desafio.
+- `docs`: links para a documentação oficial que ajuda naquele desafio (especificação e Tour de Go,
+  pkg.go.dev, o Livro e a documentação da `std` de Rust, os materiais do Lamport e os exemplos
+  oficiais de TLA+). Aparecem embaixo do enunciado e de novo no resumo quando a solução é
+  reprovada; abrem numa aba nova, para não perder a sessão. Só `https` é aceito, e um teste exige
+  pelo menos dois links de domínios oficiais por desafio.
 - `requirements` (opcional): assinaturas (sem nomes de parâmetros; métodos como `Tipo.Metodo`) e
   construções que a solução precisa ter.
 

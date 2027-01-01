@@ -54,7 +54,7 @@ export function Summary({
         </p>
       </header>
 
-      <EvaluationPanel state={evaluation} code={session.code} onRetry={onRetryEvaluation} />
+      <EvaluationPanel state={evaluation} code={session.code} onRetry={onRetryEvaluation} docs={challenge.docs} />
 
       <MetricsGrid m={session.metrics} />
 

@@ -70,6 +70,12 @@ export interface StoredEvaluation {
   messages: string[];
 }
 
+export interface DocLink {
+  title: string;
+  /** Absolute https URL. */
+  url: string;
+}
+
 export interface Challenge {
   /** Globally unique and stable: it is the key used in the history. */
   id: string;
@@ -79,6 +85,8 @@ export interface Challenge {
   difficulty: Difficulty;
   /** Symbols the challenge is designed to exercise (informative only). */
   symbols: string[];
+  /** Official documentation that helps with this challenge (shown while practising). */
+  docs: DocLink[];
   /** How a solution is judged. Absent → the challenge is typing practice only. */
   evaluation?: EvaluationSpec;
 }

@@ -1,6 +1,6 @@
 import type { Evaluation } from '../../evaluation/types';
 import { VERDICT_LABEL } from '../../evaluation/verdict';
-import type { StoredEvaluation } from '../../domain/types';
+import type { DocLink, StoredEvaluation } from '../../domain/types';
 
 export type EvaluationState =
   | { kind: 'none' }
@@ -12,6 +12,8 @@ interface Props {
   state: EvaluationState;
   code?: string;
   onRetry?: () => void;
+  /** Official documentation for the challenge, offered when the solution did not pass. */
+  docs?: DocLink[];
 }
 
 /**
@@ -19,7 +21,7 @@ interface Props {
  * diagnostic next to the code; results loaded from the history show the stored
  * summary messages.
  */
-export function EvaluationPanel({ state, code, onRetry }: Props) {
+export function EvaluationPanel({ state, code, onRetry, docs = [] }: Props) {
   if (state.kind === 'none') return null;
   if (state.kind === 'pending') {
     return (
@@ -70,6 +72,20 @@ export function EvaluationPanel({ state, code, onRetry }: Props) {
         <button type="button" className="btn btn--small" onClick={onRetry}>
           Tentar avaliar de novo
         </button>
+      )}
+
+      {!passed && verdict !== 'unavailable' && docs.length > 0 && (
+        <p className="small">
+          Para corrigir, veja:{' '}
+          {docs.map((d, i) => (
+            <span key={d.url + d.title}>
+              {i > 0 && ' · '}
+              <a href={d.url} target="_blank" rel="noopener noreferrer">
+                {d.title}
+              </a>
+            </span>
+          ))}
+        </p>
       )}
 
       {code && !passed && (

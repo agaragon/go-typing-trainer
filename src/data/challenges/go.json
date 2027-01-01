@@ -4,105 +4,491 @@
     "title": "FizzBuzz",
     "difficulty": "easy",
     "prompt": "Implemente func FizzBuzz(n int) string: devolve \"FizzBuzz\" para múltiplos de 3 e de 5, \"Fizz\" para múltiplos de 3, \"Buzz\" para múltiplos de 5 e o próprio número como texto (strconv.Itoa) nos outros casos. Em main, imprima de 1 a 100 com for i := 1; i <= 100; i++.",
-    "symbols": [":=", "%", "==", "{", "}", "(", ")", "\""],
-    "requirements": { "funcs": { "FizzBuzz": "func(int) string" } }
+    "symbols": [
+      ":=",
+      "%",
+      "==",
+      "{",
+      "}",
+      "(",
+      ")",
+      "\""
+    ],
+    "requirements": {
+      "funcs": {
+        "FizzBuzz": "func(int) string"
+      }
+    },
+    "docs": [
+      {
+        "title": "Especificação: switch",
+        "url": "https://go.dev/ref/spec#Switch_statements"
+      },
+      {
+        "title": "Especificação: operadores aritméticos (%)",
+        "url": "https://go.dev/ref/spec#Arithmetic_operators"
+      },
+      {
+        "title": "pkg.go.dev: strconv.Itoa",
+        "url": "https://pkg.go.dev/strconv#Itoa"
+      }
+    ]
   },
   {
     "id": "go-sum-variadic",
     "title": "Soma variádica",
     "difficulty": "easy",
     "prompt": "Implemente func Sum(nums ...int) int que devolve a soma de todos os argumentos (0 se não houver nenhum). Use range e ignore o índice com _. Em main, chame Sum(1, 2, 3) e também Sum(xs...) com xs := []int{4, 5, 6}.",
-    "symbols": ["...", ":=", "[]", "{", "}", "_", "(", ")"],
-    "requirements": { "funcs": { "Sum": "func(...int) int" } }
+    "symbols": [
+      "...",
+      ":=",
+      "[]",
+      "{",
+      "}",
+      "_",
+      "(",
+      ")"
+    ],
+    "requirements": {
+      "funcs": {
+        "Sum": "func(...int) int"
+      }
+    },
+    "docs": [
+      {
+        "title": "Especificação: parâmetros variádicos (...)",
+        "url": "https://go.dev/ref/spec#Passing_arguments_to_..._parameters"
+      },
+      {
+        "title": "Especificação: for com range",
+        "url": "https://go.dev/ref/spec#For_range"
+      },
+      {
+        "title": "Tour de Go: range",
+        "url": "https://go.dev/tour/moretypes/16"
+      }
+    ]
   },
   {
     "id": "go-reverse-string",
     "title": "Inverter string (runas)",
     "difficulty": "easy",
     "prompt": "Implemente func Reverse(s string) string que inverte uma string respeitando caracteres Unicode (\"olá\" → \"álo\"): converta para []rune, troque os elementos com r[i], r[j] = r[j], r[i] num laço com dois índices e devolva string(r).",
-    "symbols": ["[]", ":=", ",", "(", ")", "{", "}", "-", "+"],
-    "requirements": { "funcs": { "Reverse": "func(string) string" } }
+    "symbols": [
+      "[]",
+      ":=",
+      ",",
+      "(",
+      ")",
+      "{",
+      "}",
+      "-",
+      "+"
+    ],
+    "requirements": {
+      "funcs": {
+        "Reverse": "func(string) string"
+      }
+    },
+    "docs": [
+      {
+        "title": "Blog: strings, bytes, runas e caracteres",
+        "url": "https://go.dev/blog/strings"
+      },
+      {
+        "title": "Especificação: conversões de e para string",
+        "url": "https://go.dev/ref/spec#Conversions_to_and_from_a_string_type"
+      },
+      {
+        "title": "pkg.go.dev: unicode/utf8",
+        "url": "https://pkg.go.dev/unicode/utf8"
+      }
+    ]
   },
   {
     "id": "go-word-count",
     "title": "Contagem de palavras",
     "difficulty": "easy",
     "prompt": "Implemente func WordCount(s string) map[string]int que conta quantas vezes cada palavra aparece, separando por qualquer espaço em branco (strings.Fields) e incrementando counts[w]++. Em main, imprima o resultado com fmt.Printf(\"%s: %d\\n\", k, v) percorrendo o mapa com range.",
-    "symbols": ["map", "[", "]", ":=", "++", "%", "\\", "\"", "{", "}"],
-    "requirements": { "funcs": { "WordCount": "func(string) map[string]int" }, "uses": ["range"] }
+    "symbols": [
+      "map",
+      "[",
+      "]",
+      ":=",
+      "++",
+      "%",
+      "\\",
+      "\"",
+      "{",
+      "}"
+    ],
+    "requirements": {
+      "funcs": {
+        "WordCount": "func(string) map[string]int"
+      },
+      "uses": [
+        "range"
+      ]
+    },
+    "docs": [
+      {
+        "title": "pkg.go.dev: strings.Fields",
+        "url": "https://pkg.go.dev/strings#Fields"
+      },
+      {
+        "title": "Tour de Go: maps",
+        "url": "https://go.dev/tour/moretypes/19"
+      },
+      {
+        "title": "Especificação: tipos map",
+        "url": "https://go.dev/ref/spec#Map_types"
+      }
+    ]
   },
   {
     "id": "go-stack-generic",
     "title": "Pilha genérica",
     "difficulty": "medium",
     "prompt": "Defina type Stack[T any] struct com os métodos (s *Stack[T]) Push(v T) e (s *Stack[T]) Pop() (T, bool). Pop devolve o último elemento empilhado; com a pilha vazia, devolve o valor zero (var zero T) e false. O valor zero de Stack[T] deve ser uma pilha vazia pronta para uso.",
-    "symbols": ["[", "]", "*", "(", ")", "{", "}", ":=", "-", ","],
-    "requirements": { "funcs": { "Stack.Push": "func(T)", "Stack.Pop": "func() (T, bool)" }, "uses": ["generics"] }
+    "symbols": [
+      "[",
+      "]",
+      "*",
+      "(",
+      ")",
+      "{",
+      "}",
+      ":=",
+      "-",
+      ","
+    ],
+    "requirements": {
+      "funcs": {
+        "Stack.Push": "func(T)",
+        "Stack.Pop": "func() (T, bool)"
+      },
+      "uses": [
+        "generics"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Tour de Go: tipos genéricos",
+        "url": "https://go.dev/tour/generics/2"
+      },
+      {
+        "title": "Blog: introdução aos generics",
+        "url": "https://go.dev/blog/intro-generics"
+      },
+      {
+        "title": "Especificação: declaração de parâmetros de tipo",
+        "url": "https://go.dev/ref/spec#Type_parameter_declarations"
+      }
+    ]
   },
   {
     "id": "go-pointers-swap",
     "title": "Ponteiros: swap e incremento",
     "difficulty": "easy",
     "prompt": "Implemente func Swap(a, b *int), que troca os valores apontados com *a, *b = *b, *a, e func Inc(p *int), que faz (*p)++. Em main, declare x, y := 1, 2, chame Swap(&x, &y) e Inc(&x) e imprima os resultados.",
-    "symbols": ["*", "&", ":=", "(", ")", "++", ","],
-    "requirements": { "funcs": { "Swap": "func(*int, *int)", "Inc": "func(*int)" } }
+    "symbols": [
+      "*",
+      "&",
+      ":=",
+      "(",
+      ")",
+      "++",
+      ","
+    ],
+    "requirements": {
+      "funcs": {
+        "Swap": "func(*int, *int)",
+        "Inc": "func(*int)"
+      }
+    },
+    "docs": [
+      {
+        "title": "Tour de Go: ponteiros",
+        "url": "https://go.dev/tour/moretypes/1"
+      },
+      {
+        "title": "Especificação: operadores de endereço (& e *)",
+        "url": "https://go.dev/ref/spec#Address_operators"
+      },
+      {
+        "title": "Especificação: atribuição de tuplas",
+        "url": "https://go.dev/ref/spec#Assignment_statements"
+      }
+    ]
   },
   {
     "id": "go-channels-pipeline",
     "title": "Pipeline com channels",
     "difficulty": "medium",
     "prompt": "Implemente func gen(nums ...int) <-chan int, que envia os números num channel e o fecha, e func sq(in <-chan int) <-chan int, que devolve os quadrados e fecha a saída quando a entrada acabar. Use goroutines com go func() { ... }(). Em main: for v := range sq(gen(2, 3, 4)) { fmt.Println(v) }.",
-    "symbols": ["<-", "...", ":=", "{", "}", "(", ")", "*"],
-    "requirements": { "funcs": { "gen": "func(...int) <-chan int", "sq": "func(<-chan int) <-chan int" }, "uses": ["go"] }
+    "symbols": [
+      "<-",
+      "...",
+      ":=",
+      "{",
+      "}",
+      "(",
+      ")",
+      "*"
+    ],
+    "requirements": {
+      "funcs": {
+        "gen": "func(...int) <-chan int",
+        "sq": "func(<-chan int) <-chan int"
+      },
+      "uses": [
+        "go"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Blog: pipelines em Go",
+        "url": "https://go.dev/blog/pipelines"
+      },
+      {
+        "title": "Tour de Go: channels",
+        "url": "https://go.dev/tour/concurrency/2"
+      },
+      {
+        "title": "Especificação: tipos channel (<-chan)",
+        "url": "https://go.dev/ref/spec#Channel_types"
+      }
+    ]
   },
   {
     "id": "go-worker-pool",
     "title": "Worker pool com WaitGroup",
     "difficulty": "hard",
     "prompt": "Implemente func Process(input []int) []int que distribui os números entre 3 workers. Cada worker lê de jobs <-chan int e escreve job * 2 em results chan<- int. Use sync.WaitGroup com wg.Add(1) e defer wg.Done(), e uma goroutine que faz wg.Wait() e depois close(results). Devolva todos os resultados (em qualquer ordem).",
-    "symbols": ["<-", "chan<-", "&", "*", ":=", "{", "}", "(", ")", "_"],
-    "requirements": { "funcs": { "Process": "func([]int) []int" }, "uses": ["go"] }
+    "symbols": [
+      "<-",
+      "chan<-",
+      "&",
+      "*",
+      ":=",
+      "{",
+      "}",
+      "(",
+      ")",
+      "_"
+    ],
+    "requirements": {
+      "funcs": {
+        "Process": "func([]int) []int"
+      },
+      "uses": [
+        "go"
+      ]
+    },
+    "docs": [
+      {
+        "title": "pkg.go.dev: sync.WaitGroup",
+        "url": "https://pkg.go.dev/sync#WaitGroup"
+      },
+      {
+        "title": "Tour de Go: range e close em channels",
+        "url": "https://go.dev/tour/concurrency/4"
+      },
+      {
+        "title": "Especificação: instrução go",
+        "url": "https://go.dev/ref/spec#Go_statements"
+      }
+    ]
   },
   {
     "id": "go-error-handling",
     "title": "Erros com wrapping",
     "difficulty": "medium",
     "prompt": "Declare var ErrNotFound = errors.New(\"not found\") e func Find(m map[string]int, k string) (int, error). Quando a chave não existir, devolva fmt.Errorf(\"find %q: %w\", k, ErrNotFound). Em main, teste com if _, err := Find(m, \"x\"); errors.Is(err, ErrNotFound) { ... }.",
-    "symbols": ["%", "\"", ":=", "_", ";", "(", ")", "{", "}", "[", "]", "!="],
-    "requirements": { "funcs": { "Find": "func(map[string]int, string) (int, error)" } }
+    "symbols": [
+      "%",
+      "\"",
+      ":=",
+      "_",
+      ";",
+      "(",
+      ")",
+      "{",
+      "}",
+      "[",
+      "]",
+      "!="
+    ],
+    "requirements": {
+      "funcs": {
+        "Find": "func(map[string]int, string) (int, error)"
+      }
+    },
+    "docs": [
+      {
+        "title": "Blog: erros no Go 1.13 (wrapping)",
+        "url": "https://go.dev/blog/go1.13-errors"
+      },
+      {
+        "title": "pkg.go.dev: errors.Is",
+        "url": "https://pkg.go.dev/errors#Is"
+      },
+      {
+        "title": "pkg.go.dev: fmt.Errorf (%w)",
+        "url": "https://pkg.go.dev/fmt#Errorf"
+      }
+    ]
   },
   {
     "id": "go-interfaces-shapes",
     "title": "Interfaces: formas geométricas",
     "difficulty": "medium",
     "prompt": "Defina type Shape interface { Area() float64; Perimeter() float64 } e implemente-a para Rect{W, H float64} (com receptores por valor) e Circle{R float64}, usando math.Pi. Em main, percorra shapes := []Shape{Rect{3, 4}, &Circle{1}} e imprima com fmt.Printf(\"%T %.2f\\n\", s, s.Area()).",
-    "symbols": ["{", "}", "[]", "&", "*", "%", ".", ":=", "(", ")"],
+    "symbols": [
+      "{",
+      "}",
+      "[]",
+      "&",
+      "*",
+      "%",
+      ".",
+      ":=",
+      "(",
+      ")"
+    ],
     "requirements": {
-      "funcs": { "Rect.Area": "func() float64", "Rect.Perimeter": "func() float64", "Circle.Area": "func() float64", "Circle.Perimeter": "func() float64" }
-    }
+      "funcs": {
+        "Rect.Area": "func() float64",
+        "Rect.Perimeter": "func() float64",
+        "Circle.Area": "func() float64",
+        "Circle.Perimeter": "func() float64"
+      }
+    },
+    "docs": [
+      {
+        "title": "Tour de Go: interfaces",
+        "url": "https://go.dev/tour/methods/9"
+      },
+      {
+        "title": "Especificação: tipos interface",
+        "url": "https://go.dev/ref/spec#Interface_types"
+      },
+      {
+        "title": "Effective Go: interfaces",
+        "url": "https://go.dev/doc/effective_go#interfaces"
+      }
+    ]
   },
   {
     "id": "go-binary-search",
     "title": "Busca binária",
     "difficulty": "medium",
     "prompt": "Implemente func BinarySearch(xs []int, target int) int, que devolve o índice de target num slice ordenado ou -1. Use lo, hi := 0, len(xs)-1, o laço for lo <= hi e mid := lo + (hi-lo)/2. Atenção aos operadores <, >, <=, == e às atribuições lo = mid + 1 e hi = mid - 1.",
-    "symbols": [":=", "[]", "<=", "==", "-", "+", "/", "(", ")", "{", "}"],
-    "requirements": { "funcs": { "BinarySearch": "func([]int, int) int" } }
+    "symbols": [
+      ":=",
+      "[]",
+      "<=",
+      "==",
+      "-",
+      "+",
+      "/",
+      "(",
+      ")",
+      "{",
+      "}"
+    ],
+    "requirements": {
+      "funcs": {
+        "BinarySearch": "func([]int, int) int"
+      }
+    },
+    "docs": [
+      {
+        "title": "Especificação: instrução for",
+        "url": "https://go.dev/ref/spec#For_statements"
+      },
+      {
+        "title": "Especificação: slices",
+        "url": "https://go.dev/ref/spec#Slice_types"
+      },
+      {
+        "title": "pkg.go.dev: sort.Search (para comparar)",
+        "url": "https://pkg.go.dev/sort#Search"
+      }
+    ]
   },
   {
     "id": "go-select-timeout",
     "title": "select com timeout e context",
     "difficulty": "hard",
     "prompt": "Implemente func Fetch(ctx context.Context, d time.Duration) (string, error), que inicia uma goroutine que escreve um valor em ch := make(chan string, 1) após time.Sleep(d). Use select { case v := <-ch: ...; case <-ctx.Done(): return \"\", ctx.Err() }. Em main, crie ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond) e defer cancel().",
-    "symbols": ["<-", ":=", "*", "{", "}", "(", ")", "\"", ",", ":"],
-    "requirements": { "funcs": { "Fetch": "func(context.Context, time.Duration) (string, error)" }, "uses": ["select", "go"] }
+    "symbols": [
+      "<-",
+      ":=",
+      "*",
+      "{",
+      "}",
+      "(",
+      ")",
+      "\"",
+      ",",
+      ":"
+    ],
+    "requirements": {
+      "funcs": {
+        "Fetch": "func(context.Context, time.Duration) (string, error)"
+      },
+      "uses": [
+        "select",
+        "go"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Especificação: instrução select",
+        "url": "https://go.dev/ref/spec#Select_statements"
+      },
+      {
+        "title": "pkg.go.dev: context",
+        "url": "https://pkg.go.dev/context"
+      },
+      {
+        "title": "pkg.go.dev: time.After",
+        "url": "https://pkg.go.dev/time#After"
+      }
+    ]
   },
   {
     "id": "go-struct-tags-json",
     "title": "Structs, tags e JSON",
     "difficulty": "hard",
     "prompt": "Defina type User struct { ID int `json:\"id\"`; Name string `json:\"name\"`; Tags []string `json:\"tags,omitempty\"` }. Em main, faça json.Marshal de &User{ID: 1, Name: \"Ana\"} e json.Unmarshal de volta para var u User, tratando if err != nil { log.Fatal(err) }.",
-    "symbols": ["`", "\"", "&", "{", "}", "[]", ":", ":=", "!=", "_"],
-    "requirements": {}
+    "symbols": [
+      "`",
+      "\"",
+      "&",
+      "{",
+      "}",
+      "[]",
+      ":",
+      ":=",
+      "!=",
+      "_"
+    ],
+    "requirements": {},
+    "docs": [
+      {
+        "title": "Blog: JSON e Go",
+        "url": "https://go.dev/blog/json"
+      },
+      {
+        "title": "pkg.go.dev: json.Marshal (tags e omitempty)",
+        "url": "https://pkg.go.dev/encoding/json#Marshal"
+      },
+      {
+        "title": "Especificação: tipos struct (tags)",
+        "url": "https://go.dev/ref/spec#Struct_types"
+      }
+    ]
   }
 ]

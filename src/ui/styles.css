@@ -161,6 +161,12 @@ h3 { font-size: 1.05rem; }
 .prompt summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; }
 .prompt__title { font-weight: 600; }
 .prompt__text { margin: 8px 0 4px; max-height: 28vh; overflow-y: auto; white-space: pre-line; }
+/* Links open in a new tab, so the session in progress is not lost. */
+.prompt__docs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 4px 0; }
+.prompt__docs ul { display: contents; list-style: none; }
+.prompt__docs li + li::before { content: '·'; margin-right: 8px; color: var(--muted, inherit); }
+.prompt__docs a { display: inline-block; padding: 4px 0; }
+[data-compact] .prompt__docs { display: none; }
 .prompt__notice { margin: 0 0 4px; }
 .editor { flex: 1; min-height: 120px; display: flex; }
 .editor__input {

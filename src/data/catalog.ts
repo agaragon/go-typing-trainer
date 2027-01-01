@@ -1,4 +1,4 @@
-import type { Challenge, Difficulty, Language, Requirements } from '../domain/types';
+import type { Challenge, Difficulty, DocLink, Language, Requirements } from '../domain/types';
 import languagesJson from './languages.json';
 import goChallenges from './challenges/go.json';
 import rustChallenges from './challenges/rust.json';
@@ -47,6 +47,14 @@ function isRequirements(x: unknown): x is Requirements {
   return funcsOk && strings(r.uses) && strings(r.defs) && strings(r.vars);
 }
 
+function isDocs(x: unknown): x is DocLink[] | undefined {
+  if (x === undefined) return true;
+  return (
+    Array.isArray(x) &&
+    x.every((d) => d && typeof d === 'object' && typeof d.title === 'string' && d.title !== '' && typeof d.url === 'string' && /^https:\/\/\S+$/.test(d.url))
+  );
+}
+
 export function parseChallenge(raw: unknown, languageId: string, tests?: string): Challenge {
   const r = raw as Record<string, unknown>;
   const ok =
@@ -58,7 +66,8 @@ export function parseChallenge(raw: unknown, languageId: string, tests?: string)
     DIFFICULTIES.includes(r.difficulty as Difficulty) &&
     Array.isArray(r.symbols) &&
     r.symbols.every((s) => typeof s === 'string') &&
-    isRequirements(r.requirements);
+    isRequirements(r.requirements) &&
+    isDocs(r.docs);
   if (!ok) throw new Error(`Invalid challenge in "${languageId}": ${JSON.stringify(raw)?.slice(0, 80)}`);
   return {
     id: r.id as string,
@@ -67,6 +76,7 @@ export function parseChallenge(raw: unknown, languageId: string, tests?: string)
     prompt: r.prompt as string,
     difficulty: r.difficulty as Difficulty,
     symbols: r.symbols as string[],
+    docs: (r.docs as DocLink[] | undefined) ?? [],
     ...(tests !== undefined && { evaluation: { requirements: (r.requirements as Requirements) ?? {}, tests } }),
   };
 }
