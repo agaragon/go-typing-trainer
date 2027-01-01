@@ -16,10 +16,11 @@
     "coverage": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.json",
     "test:rust": "vitest run --config rust-eval/vitest.config.ts",
-    "predev": "npm run build:tla --silent",
-    "prebuild": "npm run build:tla --silent",
-    "pretest": "npm run build:tla --silent",
-    "precoverage": "npm run build:tla --silent"
+    "predev": "npm run build:tla --silent && npm run build:z3 --silent",
+    "prebuild": "npm run build:tla --silent && npm run build:z3 --silent",
+    "pretest": "npm run build:tla --silent && npm run build:z3 --silent",
+    "precoverage": "npm run build:tla --silent && npm run build:z3 --silent",
+    "build:z3": "node z3-eval/copy.mjs"
   },
   "dependencies": {
     "convex": "^1.52.0",
@@ -38,6 +39,7 @@
     "jsdom": "^28.1.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "z3-solver": "^5.5.0"
   }
 }

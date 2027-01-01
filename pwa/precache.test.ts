@@ -17,6 +17,8 @@ function fakeDist() {
   writeFileSync(join(dir, 'wasm', 'eval-worker.js'), 'w');
   mkdirSync(join(dir, 'tla'));
   writeFileSync(join(dir, 'tla', 'tree-sitter-tlaplus.wasm'), 'big');
+  mkdirSync(join(dir, 'z3'));
+  writeFileSync(join(dir, 'z3', 'z3-built.wasm'), 'big');
   return dir;
 }
 

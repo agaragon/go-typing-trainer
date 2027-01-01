@@ -1,12 +1,12 @@
-# Go Typing — treino de digitação de código Go, Rust e TLA+
+# Go Typing — treino de digitação de código Go, Rust, TLA+ e Z3
 
 Aplicação React + TypeScript para treinar a movimentação dos dedos, a precisão
-e a velocidade digitando código Go, Rust e especificações TLA+. O usuário escolhe um desafio, escreve a solução numa área de
+e a velocidade digitando código Go, Rust, especificações TLA+ e restrições SMT-LIB para o Z3. O usuário escolhe um desafio, escreve a solução numa área de
 texto e, ao final, vê métricas da sessão, um **mapa de calor do teclado** e se a solução está
 **correta**. Em Go, o código é verificado com o type checker oficial e testado num interpretador,
 tudo dentro do navegador. Em Rust, ele é compilado e testado pelo
 [Rust Playground](https://play.rust-lang.org) oficial. Em TLA+, a especificação é analisada e todos os
-estados alcançáveis são explorados no navegador, conferindo invariantes, passos permitidos e deadlock. Funciona com teclado físico (desktop) e com teclado virtual (celular), e
+estados alcançáveis são explorados no navegador, conferindo invariantes, passos permitidos e deadlock. Em Z3, o próprio solver roda no navegador e prova que as restrições do usuário garantem o que o enunciado pede. Funciona com teclado físico (desktop) e com teclado virtual (celular), e
 guarda o histórico no navegador (com sincronização opcional entre aparelhos).
 
 **Demo:** https://agaragon.github.io/go-typing-trainer/ (publicada pelo GitHub Actions a cada push em `main`)
@@ -43,7 +43,8 @@ npm run build:wasm   # gera public/wasm/goeval.wasm (uma vez, e após mudar go-e
 
 Sem o `build:wasm`, o app funciona normalmente e a avaliação de Go aparece como "indisponível". O
 avaliador TLA+ não precisa de toolchain: `npm run build:tla` monta `public/tla/spectacle.js` e roda
-sozinho antes de `dev`, `build`, `test` e `coverage`.
+sozinho antes de `dev`, `build`, `test` e `coverage`. O Z3 também: `npm run build:z3` copia o build
+oficial em WebAssembly do pacote `z3-solver` para `public/z3/`.
 
 ```bash
 npm run dev          # http://localhost:5173
@@ -60,6 +61,7 @@ npm run dev          # http://localhost:5173
 | `npm run test:go` | testes do avaliador e de todos os desafios contra as soluções de referência |
 | `npm run test:rust` | todos os desafios Rust contra as soluções de referência, com o `rustc` local |
 | `npm run build:tla` | monta o interpretador TLA+ (`public/tla/spectacle.js`) a partir de `tla-eval/vendor/` |
+| `npm run build:z3` | copia o Z3 em WebAssembly (`z3-solver`, MIT) para `public/z3/` |
 | `npm run build` | build de produção em `dist/` |
 | `npm run preview` | serve o build (também na rede local) |
 | `npx convex dev` | (opcional) publica as funções em `convex/` num deployment de desenvolvimento e grava `VITE_CONVEX_URL` em `.env.local` |
@@ -302,6 +304,46 @@ fingerprint de estados é um hash de 32 bits, o que é suficiente para modelos d
 Só propriedades de segurança: liveness e fairness (`<>`, `~>`, `WF_`) ficam de fora. Cada estado
 custa alguns milissegundos, por isso os desafios usam modelos pequenos.
 
+### Z3
+
+Em Z3, a solução é um script SMT-LIB: declarações (`declare-const`, `declare-fun`,
+`declare-datatypes`), definições (`define-fun`) e restrições (`assert`), terminando em `(check-sat)`.
+O Z3 é um provador: em vez de comparar com um gabarito, a avaliação pergunta ao próprio Z3 se a
+solução **garante** o que o enunciado pede. Para isso o app usa o build oficial do Z3 em WebAssembly
+(pacote [`z3-solver`](https://www.npmjs.com/package/z3-solver), MIT), rodando num Web Worker, sem
+servidor e sem internet depois do primeiro uso.
+
+[`src/evaluation/z3/smt.ts`](src/evaluation/z3/smt.ts) monta um único programa: a solução, um
+marcador e, depois, cada verificação do desafio entre `(push)` e `(pop)`. As verificações ficam em
+[`z3-tests/<id>.cfg`](src/data/challenges/z3-tests/):
+
+- `EXPECT sat|unsat` — a resposta esperada da última `(check-sat)` da solução (padrão `sat`). Em
+  desafios de prova, `unsat` é o objetivo: a negação da tese não tem modelo.
+- `CHECK Nome` + comandos indentados — roda **com** as restrições do usuário e precisa dar `unsat`.
+  Por exemplo, `(assert (not (= x 7)))`: se nenhum modelo das restrições tem `x ≠ 7`, então toda
+  solução tem `x = 7`. Isso aceita qualquer forma de escrever as restrições (`x = y + 4` ou
+  `x - y = 4`), e também vários desafios com muitas respostas certas (a agenda, a coloração), porque
+  confere propriedades e não valores.
+- `PROVE Nome` — roda depois de `(reset-assertions)`: só as declarações e definições do usuário
+  continuam valendo. Serve para funções (`abs2`, `max3`, `troca`): prova que a função do usuário é
+  igual à de referência **para todas as entradas**, e impede que um `(assert false)` passe tudo.
+
+Vereditos: **Não compila** (erro do Z3 com linha e coluna, como parêntese faltando, tipo errado ou
+nome não declarado), **Não atende ao enunciado** (falta um símbolo pedido, como `distinct` ou
+`forall`, falta `(check-sat)` ou a verificação usa um nome que a solução não definiu), **Reprovado
+nos testes** com o **contraexemplo** que o Z3 encontrou (por exemplo, `n = -1` para um `abs2`
+errado) e **Tempo esgotado** quando o Z3 responde `unknown` ou não termina.
+
+O Z3 usa threads, e o navegador só libera `SharedArrayBuffer` numa página *cross-origin isolated*.
+Quem faz isso é o service worker (veja PWA em [Outras decisões](#outras-decisões)). Se a página ainda
+não está isolada, o resultado é "indisponível", pedindo para recarregar.
+
+**Garantia das verificações:** `z3-eval/testdata/<id>/` tem soluções de referência `ok`, `wrong_`,
+`cerr_` e `req_`, e [`z3-eval/references.test.ts`](z3-eval/references.test.ts) roda todas com o Z3
+de verdade (o mesmo pacote, em Node) e o mesmo código do app, no `npm test`. Hoje são 59 soluções
+para 12 desafios, inclusive tentativas de burlar (hipótese `false` numa prova, `forall` trocado por
+um valor só).
+
 ## Arquitetura
 
 ```
@@ -332,7 +374,13 @@ src/
 │       ├── explore.ts     # sintaxe, requisitos, BFS dos estados, contraexemplos
 │       ├── engine.ts      # tipos do Spectacle e do tree-sitter; carregamento
 │       ├── tla.worker.ts  # Web Worker (carrega public/tla/ no primeiro uso)
-│       └── tlaEvaluator.ts# lado do app: fila, tempo limite, worker novo após falha
+│       └── tlaEvaluator.ts# lado do app (usa jobWorker.ts: fila, tempo limite, worker novo após falha)
+│   ├── jobWorker.ts       # avaliador genérico sobre um Web Worker (TLA+ e Z3)
+│   └── z3/                # Z3: tudo no navegador
+│       ├── smt.ts         # verificações (EXPECT/CHECK/PROVE), programa, saída do Z3 → veredito
+│       ├── z3.worker.ts   # Web Worker com o Z3 oficial (carrega public/z3/ no primeiro uso)
+│       ├── z3Evaluator.ts # lado do app; pede para recarregar se a página não está isolada
+│       └── nodeZ3.ts      # o mesmo Z3 em Node, para os testes
 ├── data/              # desafios e linguagens como dados + carregador validado
 │   ├── languages.json
 │   ├── challenges/go.json      # enunciado, dificuldade, requisitos
@@ -341,6 +389,8 @@ src/
 │   ├── challenges/rust-tests/  # um módulo #[cfg(test)] por desafio
 │   ├── challenges/tla.json     # idem para TLA+
 │   ├── challenges/tla-tests/   # um arquivo de verificações .cfg por desafio
+│   ├── challenges/z3.json      # idem para Z3 (SMT-LIB)
+│   ├── challenges/z3-tests/    # verificações EXPECT/CHECK/PROVE por desafio
 │   └── catalog.ts
 └── ui/                # React: telas, componentes, hooks
 
@@ -361,6 +411,11 @@ tla-eval/              # interpretador TLA+ e verificação dos desafios TLA+
 ├── bundle.mjs         # vendor/ → public/tla/spectacle.js (npm run build:tla)
 ├── references.test.ts # cada desafio contra as soluções de referência
 └── testdata/<id>/     # soluções ok/wrong_/cerr_/req_ por desafio
+
+z3-eval/               # Z3: cópia do build oficial e verificação dos desafios
+├── copy.mjs           # node_modules/z3-solver → public/z3/ (npm run build:z3)
+├── references.test.ts # cada desafio contra as soluções de referência, com o Z3 de verdade
+└── testdata/<id>/     # soluções ok/wrong_/cerr_/req_ por desafio (.smt2)
 
 public/tla/            # tree-sitter.js + .wasm e a gramática TLA+ (MIT), servidos como estão
 ```
@@ -477,13 +532,18 @@ Em TLA+: as verificações ficam em `src/data/challenges/tla-tests/<id>.cfg` (ve
 verificação roda no `npm test`. Em `requirements`, `vars` lista as `VARIABLES` exatas, `defs` as
 definições obrigatórias (padrão `Init` e `Next`) e `uses` os tokens.
 
+Em Z3: as verificações ficam em `src/data/challenges/z3-tests/<id>.cfg` (formato em
+[Avaliação da solução → Z3](#z3)), as soluções de referência (`.smt2`) em `z3-eval/testdata/<id>/` e a
+verificação roda no `npm test`. Em `requirements`, só `uses` vale (símbolos procurados no texto sem
+comentários e strings).
+
 Nenhum código muda. O carregador ([`catalog.ts`](src/data/catalog.ts)) valida cada entrada e
 recusa ids duplicados, e um teste garante que o catálogo continua válido.
 
 ## Como adicionar outra linguagem
 
 A linguagem é um conceito explícito do modelo (`Language`, `Challenge.languageId`,
-`SessionRecord.languageId`). Rust e TLA+ entraram exatamente por este caminho:
+`SessionRecord.languageId`). Rust, TLA+ e Z3 entraram exatamente por este caminho:
 
 1. Uma entrada em [`languages.json`](src/data/languages.json):
    `{ "id": "rust", "name": "Rust", "tabSize": 4, "focusSymbols": ["::", "->", …] }`.
@@ -492,7 +552,8 @@ A linguagem é um conceito explícito do modelo (`Language`, `Challenge.language
 3. Para avaliar soluções, uma implementação de `CodeEvaluator` (`src/evaluation/types.ts`)
    registrada em `main.tsx` (`evaluators.rust = new PlaygroundEvaluator()`). O `notice` opcional do
    avaliador aparece na tela de prática. Sem avaliador, os desafios funcionam só como treino de
-   digitação. TLA+ usa `evaluators.tla = browserTlaEvaluator()`.
+   digitação. TLA+ usa `evaluators.tla = browserTlaEvaluator()` e Z3 usa
+   `evaluators.z3 = browserZ3Evaluator()`.
 4. Se a indentação faz parte da sintaxe, `"indentWithSpaces": true` faz a tecla Tab inserir espaços
    (até o próximo múltiplo de `tabSize`), como em TLA+.
 
@@ -503,7 +564,7 @@ Rust e Go não é comparável. A sugestão de próximo desafio fica na mesma lin
 
 Nada em métricas, captura, mapa de calor, persistência ou sincronização mudou: eles trabalham com
 caracteres e eventos, não com linguagens. O histórico existente continuou válido porque toda sessão
-já gravava `languageId: "go"`, e os ids de desafio são globais (prefixos `go-`, `rust-` e `tla-`),
+já gravava `languageId: "go"`, e os ids de desafio são globais (prefixos `go-`, `rust-`, `tla-` e `z3-`),
 então não colidem.
 
 ---
@@ -658,9 +719,16 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
   - Service worker ([`public/sw.js`](public/sw.js)): na instalação, guarda o app inteiro (HTML,
     JS/CSS, ícones), então o app abre offline já depois da primeira visita. A lista de arquivos e a
     versão do cache são geradas no build ([`pwa/precache.ts`](pwa/precache.ts)); cada deploy cria um
-    cache novo e apaga o antigo. Páginas e os avaliadores (`wasm/` e `tla/`, sem hash no nome) usam
-    *network-first*; o resto usa *cache-first*. Os avaliadores (17 MB o de Go, 5 MB o de TLA+) não
-    entram no pré-cache: são guardados na primeira vez que um desafio da linguagem é aberto.
+    cache novo e apaga o antigo. Páginas e os avaliadores (`wasm/`, `tla/` e `z3/`, sem hash no nome)
+    usam *network-first*; o resto usa *cache-first*. Os avaliadores (17 MB o de Go, 1 MB o de TLA+,
+    40 MB o de Z3) não entram no pré-cache: são guardados na primeira vez que um desafio da linguagem
+    é aberto.
+  - O service worker também acrescenta os cabeçalhos COOP/COEP a toda resposta do próprio site,
+    porque o GitHub Pages não deixa configurá-los. Eles deixam a página *cross-origin isolated*, a
+    única forma de o navegador liberar `SharedArrayBuffer`, que as threads do Z3 exigem. Na primeira
+    visita a página carregou antes do service worker existir, então ela recarrega uma vez quando ele
+    assume (se o usuário ainda não começou a digitar). Tudo o que o app carrega é do próprio site; o
+    Convex e o Rust Playground são acessados com CORS, que o COEP permite.
   - Os ícones vêm de [`pwa/icon.svg`](pwa/icon.svg) e [`pwa/icon-maskable.svg`](pwa/icon-maskable.svg),
     desenhados só com formas, sem depender de fontes; os PNGs foram gerados com `rsvg-convert`.
 - **Tema claro/escuro:** segue o sistema, com alternância manual (auto → escuro → claro).
@@ -671,7 +739,7 @@ SessionRecord { id, languageId, challengeId, startedAt, endedAt, inputSource, la
 npm run coverage
 ```
 
-242 testes em 22 arquivos (Vitest), mais os testes Go do avaliador (`npm run test:go`) e os desafios
+333 testes em 25 arquivos (Vitest), mais os testes Go do avaliador (`npm run test:go`) e os desafios
 Rust contra o `rustc` (`npm run test:rust`), cobrindo:
 
 | Área | Arquivo | Destaques |
@@ -682,12 +750,14 @@ Rust contra o `rustc` (`npm run test:rust`), cobrindo:
 | Captura | `capture/*.test.ts` | teclado físico, Android (`Unidentified`), iOS (tecla real + teclado aberto), composição, Tab/Esc, colar bloqueado, apagar vazio |
 | Persistência | `storage/historyStore.test.ts` | ida e volta, corrompido, parcial, migração v1, versão mais nova, cota, teto |
 | Sincronização | `sync/*.test.ts`, `ui/AppSync.test.tsx` | dois aparelhos com o mesmo código, fila offline que sobrevive a recarregar, sync serializado, pareamento por link `#sync=` e por código colado, erro de rede, apagar na nuvem, chamadas ao Convex (servidor falso em memória) |
-| Catálogo | `data/catalog.test.ts` | ≥ 10 desafios por linguagem, símbolos de Go, Rust e TLA+, validação, segunda linguagem só com dados |
+| Catálogo | `data/catalog.test.ts` | ≥ 10 desafios por linguagem, símbolos de Go, Rust e TLA+, links oficiais, validação, segunda linguagem só com dados |
 | Avaliação | `evaluation/*.test.ts`, `ui/AppEvaluation.test.tsx` | todos os vereditos, tempo limite e recriação do worker, deadlock, avaliador indisponível e nova tentativa, linha com erro destacada, veredito salvo |
 | Avaliação Rust | `evaluation/rustPlayground.test.ts` | respostas reais do Playground (teste falhando, erro de compilação, tempo esgotado, estouro de pilha), panic na solução × no teste × em thread criada pela solução, erro só nos testes → enunciado, requisitos textuais, offline, HTTP 429 |
 | Desafios (Rust) | `rust-eval/references.check.ts` | cada desafio contra 43 soluções de referência com o `rustc` local |
 | Avaliação TLA+ | `evaluation/tla/*.test.ts` | interpretador real em Node: contraexemplo mais curto, passo proibido, estado inicial, alcançabilidade, deadlock, limite de estados e de tempo, posição de erros de sintaxe, identificador desconhecido, variável esquecida, requisitos; arquivo de verificações; worker falso (indisponível, nova tentativa, tempo limite) |
 | Desafios (TLA+) | `tla-eval/references.test.ts` | cada desafio contra 60 soluções de referência |
+| Avaliação Z3 | `evaluation/z3/*.test.ts` | formato das verificações, programa enviado ao Z3, erros com linha e coluna, resposta errada, `unknown` → tempo esgotado, contraexemplo, nome não declarado, página não isolada, worker que não responde |
+| Desafios (Z3) | `z3-eval/references.test.ts` | cada desafio contra 59 soluções de referência, com o Z3 real em Node |
 | Desafios (Go) | `go-eval/challenges`, `check`, `run` | cada desafio contra 36 soluções de referência (corretas de formas diferentes, erradas, laço infinito, panic), diagnósticos, imports, requisitos |
 | PWA | `ui/hooks/useInstallPrompt.test.tsx`, `pwa/precache.test.ts` | diálogo de instalação aceito e recusado, instruções no iOS e iPadOS, já instalado, atalhos do manifesto, lista de pré-cache e versão que muda com o conteúdo |
 | Interface | `ui/App.test.tsx`, `ErrorBoundary.test.tsx` | fluxo completo prática → resumo → histórico, atalhos, reinício, aleatório, correção da origem, estados vazio e de erro, preferências, mapa de calor acessível |
@@ -702,6 +772,9 @@ artefato da CI.
 - A avaliação depende de testes escritos à mão; testes incompletos podem aprovar código errado.
 - A avaliação de Rust depende do Rust Playground: precisa de internet e de o serviço estar no ar.
   Os requisitos de Rust são checados no texto, não numa AST.
+- O Z3 tem ~9 MB comprimidos (40 MB descomprimidos), baixados na primeira vez que um desafio Z3 é
+  aberto, e exige a página isolada (veja PWA). Em aparelhos com pouca memória pode não carregar. O
+  tempo limite do Z3 é por `(check-sat)`; um problema que o Z3 não decide vira "Tempo esgotado".
 - A avaliação de TLA+ usa o interpretador do Spectacle, não o TLC: só propriedades de segurança,
   modelos pequenos, e ainda não há uma verificação na CI que compare o resultado das soluções de
   referência com o do TLC.

@@ -16,5 +16,5 @@
     "noEmit": true,
     "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "pwa", "rust-eval", "tla-eval", "vite.config.ts"]
+  "include": ["src", "pwa", "rust-eval", "tla-eval", "z3-eval", "vite.config.ts"]
 }

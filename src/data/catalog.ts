@@ -3,6 +3,7 @@ import languagesJson from './languages.json';
 import goChallenges from './challenges/go.json';
 import rustChallenges from './challenges/rust.json';
 import tlaChallenges from './challenges/tla.json';
+import z3Challenges from './challenges/z3.json';
 
 /**
  * Challenge catalogue. Challenges are plain data: one JSON file per language,
@@ -19,11 +20,13 @@ export interface LanguageFiles {
 const goTestFiles = import.meta.glob<string>('./challenges/go-tests/*.go', { query: '?raw', import: 'default', eager: true });
 const rustTestFiles = import.meta.glob<string>('./challenges/rust-tests/*.rs', { query: '?raw', import: 'default', eager: true });
 const tlaTestFiles = import.meta.glob<string>('./challenges/tla-tests/*.cfg', { query: '?raw', import: 'default', eager: true });
+const z3TestFiles = import.meta.glob<string>('./challenges/z3-tests/*.cfg', { query: '?raw', import: 'default', eager: true });
 
 const CHALLENGE_FILES: Record<string, LanguageFiles> = {
   go: { challenges: goChallenges, tests: byBasename(goTestFiles) },
   rust: { challenges: rustChallenges, tests: byBasename(rustTestFiles) },
   tla: { challenges: tlaChallenges, tests: byBasename(tlaTestFiles) },
+  z3: { challenges: z3Challenges, tests: byBasename(z3TestFiles) },
 };
 
 export function byBasename(files: Record<string, string>): Record<string, string> {

@@ -1,0 +1,406 @@
+[
+  {
+    "id": "z3-first-model",
+    "title": "Primeiro modelo",
+    "difficulty": "easy",
+    "prompt": "Declare duas constantes inteiras, x e y, com (declare-const x Int). Afirme com assert que a soma delas é 10 e a diferença (x - y) é 4. Termine com (check-sat) e (get-model).\n\nA verificação confere que toda solução das suas restrições tem x = 7 e y = 3.",
+    "symbols": [
+      "(",
+      ")",
+      "declare-const",
+      "assert",
+      "+",
+      "-",
+      "="
+    ],
+    "requirements": {
+      "uses": [
+        "declare-const",
+        "assert",
+        "check-sat"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: comandos básicos",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/basiccommands"
+      },
+      {
+        "title": "Guia do Z3: aritmética",
+        "url": "https://microsoft.github.io/z3guide/docs/theories/Arithmetic"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-distinct",
+    "title": "Três números diferentes",
+    "difficulty": "easy",
+    "prompt": "Declare as constantes inteiras a, b e c. Cada uma fica entre 1 e 3 (use >= e <=), todas são diferentes entre si (use distinct) e estão em ordem crescente (a < b < c).\n\nA verificação confere que a única solução é a = 1, b = 2, c = 3.",
+    "symbols": [
+      "distinct",
+      ">=",
+      "<=",
+      "<",
+      "and",
+      "(",
+      ")"
+    ],
+    "requirements": {
+      "uses": [
+        "distinct"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: comandos básicos",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/basiccommands"
+      },
+      {
+        "title": "Guia do Z3: aritmética",
+        "url": "https://microsoft.github.io/z3guide/docs/theories/Arithmetic"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-abs",
+    "title": "Valor absoluto com ite",
+    "difficulty": "easy",
+    "prompt": "Defina com define-fun a função (abs2 n) que devolve o valor absoluto de um inteiro n, usando (ite condição então senão). Não use a função abs pronta. Termine com (check-sat).\n\nA verificação prova, para todo inteiro n, que a sua função devolve o mesmo que a definição de referência.",
+    "symbols": [
+      "define-fun",
+      "ite",
+      "(",
+      ")",
+      "-",
+      "<"
+    ],
+    "requirements": {
+      "uses": [
+        "define-fun",
+        "ite"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: define-fun",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/basiccommands"
+      },
+      {
+        "title": "Guia do Z3: lógica proposicional e ite",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/propositional-logic"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-max3",
+    "title": "Máximo de três",
+    "difficulty": "easy",
+    "prompt": "Defina (max3 a b c), o maior de três inteiros, com define-fun e ite aninhados. Termine com (check-sat).\n\nA verificação prova, para quaisquer a, b e c, que o resultado é um dos três e é maior ou igual a cada um.",
+    "symbols": [
+      "define-fun",
+      "ite",
+      "and",
+      ">=",
+      "(",
+      ")"
+    ],
+    "requirements": {
+      "uses": [
+        "define-fun",
+        "ite"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: define-fun",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/basiccommands"
+      },
+      {
+        "title": "Guia do Z3: aritmética",
+        "url": "https://microsoft.github.io/z3guide/docs/theories/Arithmetic"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-knights",
+    "title": "Cavaleiros e mentirosos",
+    "difficulty": "medium",
+    "prompt": "Numa ilha, cavaleiros sempre dizem a verdade e mentirosos sempre mentem. Declare as constantes booleanas a e b: cada uma é true se aquela pessoa for cavaleiro.\n\nA diz: \"B é mentiroso\". B diz: \"A e eu somos do mesmo tipo\". Cada afirmação é verdadeira exatamente quando quem fala é cavaleiro, então escreva (assert (= a afirmação-de-A)) e o mesmo para b. Termine com (check-sat).\n\nA verificação confere que as suas restrições só admitem a resposta certa.",
+    "symbols": [
+      "Bool",
+      "not",
+      "=",
+      "(",
+      ")",
+      "assert"
+    ],
+    "requirements": {
+      "uses": [
+        "Bool",
+        "not"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: lógica proposicional",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/propositional-logic"
+      },
+      {
+        "title": "Guia do Z3: comandos básicos",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/basiccommands"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-latin-square",
+    "title": "Quadrado latino 3x3",
+    "difficulty": "medium",
+    "prompt": "Declare as nove casas c11 … c33 (linha e coluna) como inteiros. Cada casa vale de 1 a 3, e cada linha e cada coluna tem valores diferentes (distinct). As pistas são c11 = 1, c22 = 3 e c33 = 2. Dica: um define-fun auxiliar evita repetir o intervalo nove vezes.\n\nA verificação confere que as suas restrições levam à única solução.",
+    "symbols": [
+      "declare-const",
+      "distinct",
+      "define-fun",
+      "and",
+      ">=",
+      "<=",
+      "(",
+      ")"
+    ],
+    "requirements": {
+      "uses": [
+        "distinct"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: comandos básicos",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/basiccommands"
+      },
+      {
+        "title": "Guia do Z3: aritmética",
+        "url": "https://microsoft.github.io/z3guide/docs/theories/Arithmetic"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-schedule",
+    "title": "Agenda de tarefas",
+    "difficulty": "medium",
+    "prompt": "Uma máquina executa uma tarefa por vez. A tarefa A dura 2 horas, B dura 3 e C dura 1. Declare a, b e c, os horários de início (inteiros a partir de 0). Tudo precisa terminar até a hora 6, duas tarefas nunca se sobrepõem e C só começa depois que A termina.\n\nDefina um predicado (sem-conflito início1 duração1 início2 duração2) com define-fun e or. Há várias agendas válidas: a verificação aceita qualquer uma, desde que toda solução das suas restrições seja válida.",
+    "symbols": [
+      "define-fun",
+      "or",
+      "and",
+      "<=",
+      ">=",
+      "+",
+      "(",
+      ")"
+    ],
+    "requirements": {
+      "uses": [
+        "define-fun",
+        "or"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: comandos básicos",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/basiccommands"
+      },
+      {
+        "title": "Guia do Z3: aritmética linear",
+        "url": "https://microsoft.github.io/z3guide/docs/theories/Arithmetic"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-bitvectors",
+    "title": "Bits: potência de 2",
+    "difficulty": "medium",
+    "prompt": "Defina (pot2 x) para x do tipo (_ BitVec 8): true quando x é uma potência de 2 (1, 2, 4, …, 128). Use o truque de bits: x é diferente de #x00 e (bvand x (bvsub x #x01)) é #x00. Termine com (check-sat).\n\nA verificação prova, para os 256 valores possíveis, que a sua função concorda com a lista das potências de 2.",
+    "symbols": [
+      "_",
+      "BitVec",
+      "#x",
+      "bvand",
+      "bvsub",
+      "not",
+      "(",
+      ")"
+    ],
+    "requirements": {
+      "uses": [
+        "BitVec",
+        "bvand"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: vetores de bits",
+        "url": "https://microsoft.github.io/z3guide/docs/theories/Bitvectors"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-arrays",
+    "title": "Arrays: trocar posições",
+    "difficulty": "medium",
+    "prompt": "Defina (troca a i j), que devolve o array a com as posições i e j trocadas, para a do tipo (Array Int Int). Use select para ler e store para escrever. Termine com (check-sat).\n\nA verificação prova, para todo array e quaisquer i e j (inclusive i = j), que a posição i recebe o valor antigo de j, a posição j recebe o de i e o resto não muda.",
+    "symbols": [
+      "Array",
+      "select",
+      "store",
+      "define-fun",
+      "(",
+      ")"
+    ],
+    "requirements": {
+      "uses": [
+        "select",
+        "store"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: arrays",
+        "url": "https://microsoft.github.io/z3guide/docs/theories/Arrays"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-prove",
+    "title": "Provar com unsat",
+    "difficulty": "hard",
+    "prompt": "Prove que, para quaisquer inteiros x e y, se x > 2 e y > 3, então x + y > 5. Defina (hipotese x y) e (tese x y) com define-fun. Depois declare x e y, afirme a hipótese e a negação da tese e termine com (check-sat). O Z3 deve responder unsat: não existe contraexemplo, então a implicação vale.\n\nA verificação confere que a resposta é unsat e que hipotese e tese são de fato as fórmulas pedidas, para que um (assert false) não passe.",
+    "symbols": [
+      "define-fun",
+      "not",
+      "and",
+      ">",
+      "+",
+      "(",
+      ")",
+      "check-sat"
+    ],
+    "requirements": {
+      "uses": [
+        "define-fun",
+        "not"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: introdução (satisfatibilidade e validade)",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/intro"
+      },
+      {
+        "title": "Guia do Z3: provas por unsat",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/propositional-logic"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-forall",
+    "title": "Funções e forall",
+    "difficulty": "hard",
+    "prompt": "Declare uma função não interpretada com (declare-fun f (Int) Int) e afirme com forall que, para todo x, (f x) = 2x + 1. Declare também a constante r igual a (f 20) e termine com (check-sat).\n\nA verificação confere que as suas restrições obrigam f a ser exatamente essa função (em todos os pontos) e r a valer 41.",
+    "symbols": [
+      "declare-fun",
+      "forall",
+      "(",
+      ")",
+      "*",
+      "+"
+    ],
+    "requirements": {
+      "uses": [
+        "declare-fun",
+        "forall"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: quantificadores",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/Quantifiers"
+      },
+      {
+        "title": "Guia do Z3: funções não interpretadas",
+        "url": "https://microsoft.github.io/z3guide/docs/logic/Uninterpreted-functions-and-constants"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "z3-coloring",
+    "title": "Colorir um mapa com datatypes",
+    "difficulty": "hard",
+    "prompt": "Declare o tipo Cor com (declare-datatypes () ((Cor Vermelho Verde Azul))) e as constantes norte, sul, leste e oeste do tipo Cor. São vizinhas: norte–leste, norte–oeste, sul–leste, sul–oeste e leste–oeste. Vizinhas não podem ter a mesma cor, e o norte é Vermelho.\n\nHá mais de uma coloração válida: a verificação aceita qualquer uma, desde que toda solução das suas restrições respeite as regras.",
+    "symbols": [
+      "declare-datatypes",
+      "distinct",
+      "(",
+      ")",
+      "declare-const"
+    ],
+    "requirements": {
+      "uses": [
+        "declare-datatypes",
+        "distinct"
+      ]
+    },
+    "docs": [
+      {
+        "title": "Guia do Z3: tipos de dados algébricos",
+        "url": "https://microsoft.github.io/z3guide/docs/theories/Datatypes"
+      },
+      {
+        "title": "Padrão SMT-LIB 2.6 (PDF)",
+        "url": "https://smt-lib.org/papers/smt-lib-reference-v2.6-r2021-05-12.pdf"
+      }
+    ]
+  }
+]

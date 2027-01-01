@@ -1,0 +1,6 @@
+(declare-fun f (Int) Int)
+(assert (forall ((x Int)) (= (f x) (* 2 (+ x 1)))))
+(declare-const r Int)
+(assert (= r (f 20)))
+(check-sat)
+(get-model)

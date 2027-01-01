@@ -79,5 +79,24 @@
       "@",
       "!"
     ]
+  },
+  {
+    "id": "z3",
+    "name": "Z3 (SMT-LIB)",
+    "tabSize": 2,
+    "indentWithSpaces": true,
+    "focusSymbols": [
+      "(",
+      ")",
+      "-",
+      "=",
+      "=>",
+      ">=",
+      "<=",
+      "#x",
+      "_",
+      ":",
+      ";"
+    ]
   }
 ]

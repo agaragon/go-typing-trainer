@@ -5,7 +5,7 @@ describe('catalog', () => {
   it('ships at least 10 Go challenges', () => {
     const go = CATALOG.challenges.filter((c) => c.languageId === 'go');
     expect(go.length).toBeGreaterThanOrEqual(10);
-    expect(CATALOG.languages.map((l) => l.id)).toEqual(['go', 'rust', 'tla']);
+    expect(CATALOG.languages.map((l) => l.id)).toEqual(['go', 'rust', 'tla', 'z3']);
   });
 
   it('ships at least 10 Rust challenges that exercise Rust symbols', () => {
@@ -17,6 +17,9 @@ describe('catalog', () => {
   });
 
   it('ships at least 10 TLA+ challenges, each with checks', () => {
+    const z3 = CATALOG.challenges.filter((c) => c.languageId === 'z3');
+    expect(z3.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(z3.map((c) => c.difficulty))).toEqual(new Set(['easy', 'medium', 'hard']));
     const tla = CATALOG.challenges.filter((c) => c.languageId === 'tla');
     expect(tla.length).toBeGreaterThanOrEqual(10);
     expect(new Set(tla.map((c) => c.difficulty))).toEqual(new Set(['easy', 'medium', 'hard']));
@@ -69,6 +72,7 @@ describe('catalog', () => {
       go: /^https:\/\/(go\.dev|pkg\.go\.dev)\//,
       rust: /^https:\/\/doc\.rust-lang\.org\//,
       tla: /^https:\/\/(lamport\.azurewebsites\.net\/|github\.com\/tlaplus\/)/,
+      z3: /^https:\/\/(microsoft\.github\.io\/z3guide\/|smt-lib\.org\/)/,
     };
     for (const c of CATALOG.challenges) {
       expect(c.docs.length, c.id).toBeGreaterThanOrEqual(2);
@@ -78,7 +82,7 @@ describe('catalog', () => {
 
   it('gives every challenge tests and requirements', () => {
     for (const c of CATALOG.challenges) {
-      const marker = { go: 'func checkSolution() []string', rust: 'mod checks {', tla: 'INVARIANT ' }[c.languageId]!;
+      const marker = { go: 'func checkSolution() []string', rust: 'mod checks {', tla: 'INVARIANT ', z3: 'EXPECT ' }[c.languageId]!;
       expect(c.evaluation?.tests, c.id).toContain(marker);
       expect(c.evaluation?.requirements, c.id).toBeDefined();
     }

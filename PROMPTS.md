@@ -41,3 +41,5 @@ Depois da entrega inicial, o projeto continuou com estes pedidos (em ordem):
    todos os estados, invariantes, passos e contraexemplos)
 10. "Adicione também em cada um dos treinos, links para a documentação oficial do projeto que
     ajudem a resolver aquele desafio em especial." (104 links conferidos, inclusive as âncoras)
+11. "Depois disso, planeje, e se possível implemente Z3 como opção de treino" (12 desafios SMT-LIB
+    avaliados pelo Z3 oficial em WebAssembly, no navegador)

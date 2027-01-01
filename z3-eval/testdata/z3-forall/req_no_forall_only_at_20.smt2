@@ -1,0 +1,5 @@
+(declare-fun f (Int) Int)
+(assert (= (f 20) 41))
+(declare-const r Int)
+(assert (= r (f 20)))
+(check-sat)

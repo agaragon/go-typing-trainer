@@ -3,9 +3,9 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 
-/** Files never precached: the service worker itself and the evaluators (17 MB Go, 5 MB TLA+; cached on first use). */
+/** Files never precached: the service worker itself and the evaluators (17 MB Go, 1 MB TLA+, 40 MB Z3; cached on first use). */
 const SKIP = new Set(['sw.js', 'wasm/goeval.wasm']);
-const SKIP_DIRS = ['tla/'];
+const SKIP_DIRS = ['tla/', 'z3/'];
 
 function listFiles(dir: string, root = dir): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

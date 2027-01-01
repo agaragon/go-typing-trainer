@@ -1,0 +1,5 @@
+(define-fun hipotese ((a Int) (b Int)) Bool (and (>= a 3) (>= b 4)))
+(define-fun tese ((a Int) (b Int)) Bool (not (<= (+ a b) 5)))
+(declare-const p Int) (declare-const q Int)
+(assert (not (=> (hipotese p q) (tese p q))))
+(check-sat)

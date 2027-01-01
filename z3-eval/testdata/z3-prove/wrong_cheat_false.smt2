@@ -1,0 +1,6 @@
+(define-fun hipotese ((x Int) (y Int)) Bool false)
+(define-fun tese ((x Int) (y Int)) Bool (> (+ x y) 5))
+(declare-const x Int) (declare-const y Int)
+(assert (hipotese x y))
+(assert (not (tese x y)))
+(check-sat)
